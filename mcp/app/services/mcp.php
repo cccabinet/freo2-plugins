@@ -1,6 +1,7 @@
 <?php
 
 import('app/services/entry.php');
+import('app/services/category.php');
 import('app/services/storage.php');
 import('app/services/media.php');
 import('plugins/mcp/app/services/mcp_token.php');
@@ -815,7 +816,7 @@ function service_mcp_tools_read()
         [
             'name'        => 'list_categories',
             'title'       => 'カテゴリーの一覧',
-            'description' => '型ごとのカテゴリーの一覧を返します。search_entriesのcategoryと、下書きのcategoriesには、ここで返すcodeを指定します。',
+            'description' => '型ごとのカテゴリーの一覧を返します。search_entriesのcategoryと、下書きのcategoriesには、ここで返すcodeを指定します。カテゴリーはcodeの「/」で階層になり、parentは親のcode（無ければnull）です。search_entriesで親を指定すると、子のカテゴリーの記事も見つかります。',
             'inputSchema' => [
                 'type'                 => 'object',
                 'properties'           => [
@@ -1399,7 +1400,8 @@ function service_mcp_tool_list_categories($arguments, $auth)
         return service_mcp_output(null, '型「' . $type . '」が見つかりません。list_typesで確かめてください。');
     }
 
-    $categories = model('select_categories', [
+    // 親の直後に子を並べる
+    $categories = service_category_tree(model('select_categories', [
         'where'    => [
             'type_id = :type_id',
             [
@@ -1407,14 +1409,15 @@ function service_mcp_tool_list_categories($arguments, $auth)
             ],
         ],
         'order_by' => 'sort, id',
-    ]);
+    ]));
 
     $results = [];
     foreach ($categories as $category) {
         $results[] = [
-            'code' => $category['code'],
-            'name' => $category['name'],
-            'memo' => $category['memo'],
+            'code'   => $category['code'],
+            'name'   => $category['name'],
+            'memo'   => $category['memo'],
+            'parent' => $category['parent'],
         ];
     }
 

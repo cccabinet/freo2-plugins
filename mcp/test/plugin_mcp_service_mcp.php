@@ -698,6 +698,7 @@ db_insert([
 
     // 結果（ほかの型のカテゴリーは出ない）
     test_equals('list_categories', array_column($output['data']['categories'], 'code'), ['mcpcat1']);
+    test_equals('list_categories parent', $output['data']['categories'][0]['parent'], null);
 
     // 結果（入力の誤り）
     $output = service_mcp_tool_list_categories([], $auth_read);

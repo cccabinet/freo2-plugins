@@ -5,7 +5,7 @@
         <p><a href="<?php t(MAIN_FILE) ?>/cart/" class="btn btn-primary"><?php h($GLOBALS['plugin']['order']['setting']['button_cart']) ?></a></p>
         <?php e($GLOBALS['plugin']['order']['setting']['text_index']) ?>
         <?php foreach ($_view['categories'] as $category) : ?>
-        <?php if (isset($category['name'])) : ?><h3 class="h4 mb-4"><?php h($category['name']) ?></h3><?php endif ?>
+        <?php if (isset($category['name']) && $category['depth'] === 0) : ?><h3 class="h4 mb-4"><?php h($category['name']) ?></h3><?php elseif (isset($category['name'])) : ?><h4 class="h5 mb-3"><?php h($category['name']) ?></h4><?php endif ?>
         <?php if (!empty($_view['entry_sets'][$category['id']])) : ?>
         <div class="row">
             <?php foreach ($_view['entry_sets'][$category['id']] as $entry) : ?>
@@ -23,7 +23,7 @@
             </div>
             <?php endforeach ?>
         </div>
-        <?php elseif (isset($category['name'])) : ?>
+        <?php elseif (isset($category['name']) && $category['count'] === 0) : ?>
         <div class="row">
             <p>登録されていません。</p>
         </div>
