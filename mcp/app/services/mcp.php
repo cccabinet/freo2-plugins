@@ -1195,7 +1195,7 @@ function service_mcp_tool_search_entries($arguments, $auth)
     ]);
 
     $entry_count = model('select_entries', [
-        'select' => 'COUNT(DISTINCT entries.id) AS count',
+        'select' => 'COUNT(*) AS count',
         'where'  => $where,
     ], [
         'associate' => true,
@@ -1589,7 +1589,7 @@ function service_mcp_tool_list_comments($arguments, $auth)
     ]);
 
     $comment_count = model('select_comments', [
-        'select' => 'COUNT(DISTINCT comments.id) AS count',
+        'select' => 'COUNT(*) AS count',
         'where'  => $where,
     ], [
         'associate' => true,
