@@ -30,7 +30,7 @@ $_view['categories'] = service_category_tree(model('select_categories', [
     'associate' => true,
 ]));
 
-// 子孫のカテゴリーも含めた商品の数（「登録されていません」は、子孫にも商品が無いときだけ出す）
+// 子孫のカテゴリーも含めた商品の数（子孫にも商品が無いカテゴリーは、見出しごと出さない）
 $counts = [];
 foreach (array_reverse($_view['categories']) as $category) {
     $counts[$category['code']] = (isset($counts[$category['code']]) ? $counts[$category['code']] : 0) + (isset($_view['entry_sets'][$category['id']]) ? count($_view['entry_sets'][$category['id']]) : 0);

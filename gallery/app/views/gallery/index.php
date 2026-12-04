@@ -4,6 +4,7 @@
         <h2 class="h3 mt-4 mb-3">Gallery</h2>
         <?php e($GLOBALS['plugin']['gallery']['setting']['text_index']) ?>
         <?php foreach ($_view['categories'] as $category) : ?>
+        <?php if (!isset($category['name']) || $category['count'] > 0) : ?>
         <?php if (isset($category['name']) && $category['depth'] === 0) : ?><h3 class="h4 mb-4"><?php h($category['name']) ?></h3><?php elseif (isset($category['name'])) : ?><h4 class="h5 mb-3"><?php h($category['name']) ?></h4><?php endif ?>
         <?php if (!empty($_view['entry_sets'][$category['id']])) : ?>
         <div class="row">
@@ -22,10 +23,7 @@
             </div>
             <?php endforeach ?>
         </div>
-        <?php elseif (isset($category['name']) && $category['count'] === 0) : ?>
-        <div class="row">
-            <p>登録されていません。</p>
-        </div>
+        <?php endif ?>
         <?php endif ?>
         <?php endforeach ?>
     </div>
