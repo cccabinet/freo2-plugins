@@ -18,6 +18,8 @@ model('categories.php');
 model('category_sets.php');
 model('attribute_sets.php');
 model('attributes.php');
+model('tags.php');
+model('tag_sets.php');
 model('comments.php');
 model('menus.php');
 model('widgets.php');
@@ -62,6 +64,8 @@ db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'fields;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'field_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'categories;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'category_sets;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'tags;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'tag_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'attribute_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'attributes;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'comments;');
@@ -557,7 +561,7 @@ $modern_meta    = [
     $tools_admin = array_column(service_mcp_tools($auth_admin), 'name');
 
     // 結果
-    $test_tools = ['list_types', 'search_entries', 'get_entry', 'list_categories', 'list_fields', 'list_comments', 'list_media', 'get_site', 'list_attributes'];
+    $test_tools = ['list_types', 'search_entries', 'get_entry', 'list_categories', 'list_tags', 'list_fields', 'list_comments', 'list_media', 'get_site', 'list_attributes'];
     test_equals('tools read', $tools_read, $test_tools);
     test_equals('tools draft', $tools_draft, array_merge($test_tools, ['create_draft', 'update_draft']));
     test_equals('tools admin', $tools_admin, array_merge($test_tools, ['list_menus', 'list_widgets']));
@@ -660,6 +664,26 @@ db_insert([
         'sort'     => 1,
     ],
 ]);
+db_insert([
+    'insert_into' => DATABASE_PREFIX . 'tags',
+    'values'      => [
+        'created'  => localdate('Y-m-d H:i:s'),
+        'modified' => localdate('Y-m-d H:i:s'),
+        'code'     => 'mcptag2',
+        'name'     => 'テストタグ2',
+        'sort'     => 2,
+    ],
+]);
+db_insert([
+    'insert_into' => DATABASE_PREFIX . 'tags',
+    'values'      => [
+        'created'  => localdate('Y-m-d H:i:s'),
+        'modified' => localdate('Y-m-d H:i:s'),
+        'code'     => 'mcptag1',
+        'name'     => 'テストタグ1',
+        'sort'     => 1,
+    ],
+]);
 
 // 読み取りのツールのテスト
 {
@@ -681,6 +705,20 @@ db_insert([
 
     $output = service_mcp_tool_list_categories(['type' => 'nothing'], $auth_read);
     test_contains('list_categories unknown type', $output['error'], 'nothing');
+
+    // 確認
+    $output = service_mcp_tool_list_tags([], $auth_read);
+
+    // 結果（並び順のとおり）
+    test_equals('list_tags', array_column($output['data']['tags'], 'code'), ['mcptag1', 'mcptag2']);
+    test_equals('list_tags name', $output['data']['tags'][0]['name'], 'テストタグ1');
+
+    // 結果（search_entries のタグの入力の誤り）
+    $output = service_mcp_tool_search_entries(['tag' => 'nothing'], $auth_read);
+    test_contains('search_entries unknown tag', $output['error'], 'nothing');
+
+    $output = service_mcp_tool_search_entries(['tag' => ['mcptag1']], $auth_read);
+    test_not_equals('search_entries tag not string', $output['error'], null);
 
     // 確認
     $output = service_mcp_tool_list_fields(['type' => 'entry'], $auth_read);
@@ -795,6 +833,21 @@ db_insert([
             'title'      => 'テスト',
             'categories' => 'mcpcat1',
         ],
+        'unknown tag'          => [
+            'type'  => 'entry',
+            'title' => 'テスト',
+            'tags'  => ['nothing'],
+        ],
+        'tags not array'       => [
+            'type'  => 'entry',
+            'title' => 'テスト',
+            'tags'  => 'mcptag1',
+        ],
+        'tag not string'       => [
+            'type'  => 'entry',
+            'title' => 'テスト',
+            'tags'  => [1],
+        ],
         'required field'       => [
             'type'   => 'entry',
             'title'  => 'テスト',
@@ -856,6 +909,7 @@ db_insert([
         'text'       => '<p>本文</p>',
         'datetime'   => '2026-11-11 10:00:30',
         'categories' => ['mcpcat1', 'mcpcat1'],
+        'tags'       => ['mcptag2', 'mcptag1', 'mcptag2'],
         'fields'     => [
             $field_ids[1] => ['A', 'C'],
         ],
@@ -886,6 +940,16 @@ db_insert([
     test_equals('create_draft datetime', $entry['datetime'], '2026-11-11 10:00:00');
     test_equals('create_draft comment', $entry['comment'], 'closed');
     test_equals('create_draft categories (unique)', count($entry['category_sets']), 1);
+    test_equals('create_draft tags (unique)', array_column($entry['tag_sets'], 'tag_code'), ['mcptag1', 'mcptag2']);
+
+    // 結果（取得と検索で、タグが返ること）
+    $output = service_mcp_tool_get_entry(['id' => $draft_id], $auth_read);
+    test_equals('get_entry tags', $output['data']['entry']['tags'], [['code' => 'mcptag1', 'name' => 'テストタグ1'], ['code' => 'mcptag2', 'name' => 'テストタグ2']]);
+
+    $output = service_mcp_tool_search_entries(['tag' => 'mcptag1'], $auth_read);
+    test_equals('search_entries tag', array_column($output['data']['entries'], 'id'), [$draft_id]);
+    test_equals('search_entries tags', $output['data']['entries'][0]['tags'], ['mcptag1', 'mcptag2']);
+    test_equals('search_entries tag total', $output['data']['total'], 1);
     test_equals('create_draft field initial', $entry['field_sets'][$field_ids[0]], '初期値');
     test_equals('create_draft field checkbox', $entry['field_sets'][$field_ids[1]], "A\nC");
     test_array_not_haskey('create_draft field image', $entry['field_sets'], $field_ids[2]);
@@ -1306,6 +1370,7 @@ db_insert([
     test_equals('update_draft keep text', $entry['text'], '<p>本文</p>');
     test_equals('update_draft keep datetime', $entry['datetime'], '2026-11-11 10:00:00');
     test_equals('update_draft keep categories', count($entry['category_sets']), 1);
+    test_equals('update_draft keep tags', count($entry['tag_sets']), 2);
     test_equals('update_draft keep field', $entry['field_sets'][$field_ids[1]], "A\nC");
     test_equals('update_draft keep image field', $entry['field_sets'][$field_ids[2]], 'picture.jpg');
     test_equals('update_draft keep public', $entry['public'], 'none');
@@ -1333,6 +1398,7 @@ db_insert([
         'code'       => 'mcp_draft2',
         'text'       => '',
         'categories' => [],
+        'tags'       => ['mcptag2'],
         'fields'     => [
             $field_ids[0] => '変更',
             $field_ids[1] => null,
@@ -1352,6 +1418,23 @@ db_insert([
     test_equals('update_draft code', $entry['code'], 'mcp_draft2');
     test_equals('update_draft empty text', $entry['text'], null);
     test_equals('update_draft empty categories', $entry['category_sets'], []);
+    test_equals('update_draft tags', array_column($entry['tag_sets'], 'tag_code'), ['mcptag2']);
+
+    // 確認（空の配列で、タグをすべて外す）
+    $output = service_mcp_tool_update_draft([
+        'id'       => $draft_id,
+        'modified' => $entry['modified'],
+        'tags'     => [],
+    ], $auth_draft);
+
+    // 結果
+    test_equals('update_draft empty tags error', $output['error'], null);
+
+    $tag_sets = model('select_tag_sets', [
+        'where' => 'entry_id = ' . intval($draft_id),
+    ]);
+
+    test_equals('update_draft empty tags', count($tag_sets), 0);
     test_equals('update_draft field', $entry['field_sets'][$field_ids[0]], '変更');
     test_array_not_haskey('update_draft empty field', $entry['field_sets'], $field_ids[1]);
 
@@ -1825,6 +1908,8 @@ db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'fields;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'field_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'categories;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'category_sets;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'tags;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'tag_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'attribute_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'attributes;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'comments;');
