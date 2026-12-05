@@ -6,7 +6,7 @@
                 <svg class="bi flex-shrink-0 me-1 mb-1" width="24" height="24"><use xlink:href="#symbol-pencil-square"/></svg>
                 コンテンツ
             </h2>
-            <nav style="--bs-breadcrumb-divider: '>';">
+            <nav>
                 <ol class="breadcrumb">
                     <li class="breadcrumb-item"><a href="<?php t(MAIN_FILE) ?>/admin/">ホーム</a></li>
                     <li class="breadcrumb-item"><a href="<?php t(MAIN_FILE) ?>/admin/gallery">ギャラリー管理</a></li>
@@ -19,23 +19,14 @@
             <div class="card-header heading"><?php h($_view['title']) ?></div>
             <div class="card-body">
             <?php if (isset($_POST['view']) && $_POST['view'] === 'preview') : ?>
-                <h3>確認</h3>
-                <dl>
-                    <dt>タイトル</dt>
-                        <dd><?php h($_view['entry']['title']) ?></dd>
-                    <?php if ($_view['entry']['text_type'] !== 'none') : ?>
-                    <dt>本文</dt>
-                        <dd><?php if ($_view['entry']['text_type'] === 'textarea') : ?><?php h($_view['entry']['text']) ?><?php else : ?><?php e($_view['entry']['text']) ?><?php endif ?></dd>
-                    <?php endif ?>
-                    <!--
-                    <dt>画像</dt>
-                        <dd><img src="<?php t(MAIN_FILE) ?>/admin/file?_type=image&amp;target=entry&amp;key=pictures&amp;format=image&amp;index=0<?php $_view['entry']['id'] ? t('&id=' . $_view['entry']['id']) : '' ?>"></dd>
-                    <dt>サムネイル</dt>
-                        <dd><img src="<?php t(MAIN_FILE) ?>/admin/file?_type=image&amp;target=entry&amp;key=thumbnail&amp;format=image<?php $_view['entry']['id'] ? t('&id=' . $_view['entry']['id']) : '' ?>"></dd>
-                    -->
-                </dl>
-                <p><a href="#" class="close">閉じる</a></p>
+                <?php import('app/views/admin/entry_preview.php') ?>
             <?php else : ?>
+                <?php if (isset($_GET['ok']) && $_GET['ok'] === 'post') : ?>
+                <div class="alert alert-success">
+                    <svg class="bi flex-shrink-0 me-2" width="24" height="24"><use xlink:href="#symbol-exclamation-triangle-fill"/></svg>
+                    ギャラリーを登録しました。
+                </div>
+                <?php endif ?>
                 <?php if (isset($_view['warnings'])) : ?>
                 <div class="alert alert-danger">
                     <svg class="bi flex-shrink-0 me-2" width="24" height="24"><use xlink:href="#symbol-exclamation-triangle-fill"/></svg>
@@ -61,7 +52,17 @@
                                 <div id="validate_category_sets">
                                     <label><input type="radio" name="category_sets[]" value="" class="form-check-input"<?php empty($_view['entry']['category_sets']) ? e(' checked="checked"') : '' ?>> なし</label><br>
                                     <?php foreach ($_view['categories'] as $category) : ?>
-                                    <label><input type="radio" name="category_sets[]" value="<?php t($category['id']) ?>" class="form-check-input"<?php in_array($category['id'], array_column($_view['entry']['category_sets'], 'category_id')) ? e(' checked="checked"') : '' ?>> <?php t($category['name']) ?></label><br>
+                                    <label<?php if ($category['depth'] > 0) : ?> style="margin-left: <?php t($category['depth'] * 1.5) ?>rem;"<?php endif ?>><input type="radio" name="category_sets[]" value="<?php t($category['id']) ?>" class="form-check-input"<?php in_array($category['id'], array_column($_view['entry']['category_sets'], 'category_id')) ? e(' checked="checked"') : '' ?>> <?php t($category['name']) ?></label><br>
+                                    <?php endforeach ?>
+                                </div>
+                            </div>
+                            <?php endif ?>
+                            <?php if (!empty($_view['tags'])) : ?>
+                            <div class="form-group mb-2">
+                                <label class="fw-bold">タグ</label>
+                                <div id="validate_tag_sets" class="scroll-list">
+                                    <?php foreach ($_view['tags'] as $tag) : ?>
+                                    <label><input type="checkbox" name="tag_sets[]" value="<?php t($tag['id']) ?>" class="form-check-input"<?php in_array((string)$tag['id'], $_view['tag_ids'], true) ? e(' checked="checked"') : '' ?>> <?php t($tag['name']) ?></label><br>
                                     <?php endforeach ?>
                                 </div>
                             </div>

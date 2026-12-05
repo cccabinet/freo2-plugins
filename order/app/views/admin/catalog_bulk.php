@@ -6,7 +6,7 @@
                 <svg class="bi flex-shrink-0 me-1 mb-1" width="24" height="24"><use xlink:href="#symbol-list-ul"/></svg>
                 コンテンツ
             </h2>
-            <nav style="--bs-breadcrumb-divider: '>';">
+            <nav>
                 <ol class="breadcrumb">
                     <li class="breadcrumb-item"><a href="<?php t(MAIN_FILE) ?>/admin/">ホーム</a></li>
                     <li class="breadcrumb-item"><a href="<?php t(MAIN_FILE) ?>/admin/catalog">商品管理</a></li>
@@ -47,6 +47,7 @@
                             <th class="text-nowrap">承認</th>
                             <th class="text-nowrap">公開</th>
                             <th class="text-nowrap d-none d-md-table-cell">カテゴリー</th>
+                            <th class="text-nowrap d-none d-md-table-cell">タグ</th>
                         </tr>
                     </thead>
                     <tfoot>
@@ -57,6 +58,7 @@
                             <th class="text-nowrap">承認</th>
                             <th class="text-nowrap">公開</th>
                             <th class="text-nowrap d-none d-md-table-cell">カテゴリー</th>
+                            <th class="text-nowrap d-none d-md-table-cell">タグ</th>
                         </tr>
                     </tfoot>
                     <tbody>
@@ -70,6 +72,11 @@
                             <td class="d-none d-md-table-cell">
                                 <?php foreach ($entry['category_sets'] as $category_sets) : ?>
                                 <div class="text-nowrap"><?php h($category_sets['category_name']) ?></div>
+                                <?php endforeach ?>
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                <?php foreach ($entry['tag_sets'] ?? [] as $tag_sets) : ?>
+                                <div class="text-nowrap"><?php h($tag_sets['tag_name']) ?></div>
                                 <?php endforeach ?>
                             </td>
                         </tr>

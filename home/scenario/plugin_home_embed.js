@@ -160,7 +160,7 @@ test.scenario = [
     // 登録できたことを確認して、エントリー登録に移動
     function() {
         test.assertText('div.alert-success', 'エントリーを登録しました。', 'エントリー ' + scenarioEntry.code + ' を登録できていません。');
-        test.assert(codeRow(scenarioEntry.code).length === 1, '登録したエントリー ' + scenarioEntry.code + ' が一覧にありません。');
+        test.assertValue('form.register input[name="code"]', scenarioEntry.code, '登録した後に、エントリー ' + scenarioEntry.code + ' の編集画面が表示されていません。');
 
         test.visit('/admin/entry_form');
     },
@@ -171,7 +171,7 @@ test.scenario = [
     // 登録できたことを確認して、ページ管理に移動
     function() {
         test.assertText('div.alert-success', 'エントリーを登録しました。', 'エントリー ' + scenarioHidden.code + ' を登録できていません。');
-        test.assert(codeRow(scenarioHidden.code).length === 1, '登録したエントリー ' + scenarioHidden.code + ' が一覧にありません。');
+        test.assertValue('form.register input[name="code"]', scenarioHidden.code, '登録した後に、エントリー ' + scenarioHidden.code + ' の編集画面が表示されていません。');
 
         test.visit('/admin/page');
     },
@@ -188,7 +188,7 @@ test.scenario = [
     // 登録できたことを確認して、トップページに移動
     function() {
         test.assertText('div.alert-success', 'ページを登録しました。', 'ページを登録できていません。');
-        test.assert(codeRow(scenarioPage.code).length === 1, '登録したページが一覧にありません。');
+        test.assertValue('form.register input[name="code"]', scenarioPage.code, '登録した後に、登録したページの編集画面が表示されていません。');
 
         test.visit('/');
     },
