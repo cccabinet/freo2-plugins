@@ -20,7 +20,7 @@ function select_order_specs($queries, $options = [])
     if ($options['associate'] === true) {
         // 関連するデータを取得
         if (!isset($queries['select'])) {
-            $queries['select'] = 'DISTINCT order_specs.*, '
+            $queries['select'] = 'order_specs.*, '
                                . 'entries.code AS entry_code, '
                                . 'entries.title AS entry_title, '
                                . 'types.code AS type_code';

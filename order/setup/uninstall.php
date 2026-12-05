@@ -98,6 +98,17 @@ if (!empty($ids)) {
     }
 }
 
+// タグセットを削除
+if (!empty($ids)) {
+    $resource = db_delete([
+        'delete_from' => DATABASE_PREFIX . 'tag_sets',
+        'where'       => 'entry_id IN(' . implode(',', array_map('db_escape', $ids)) . ')',
+    ]);
+    if (!$resource) {
+        error('プラグイン用SQL [タグセットを削除] を実行できません。');
+    }
+}
+
 // エントリーを削除
 $resource = db_update([
     'update' => DATABASE_PREFIX . 'entries',

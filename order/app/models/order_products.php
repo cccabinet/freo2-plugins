@@ -20,7 +20,7 @@ function select_order_products($queries, $options = [])
     if ($options['associate'] === true) {
         // 関連するデータを取得
         if (!isset($queries['select'])) {
-            $queries['select'] = 'DISTINCT order_products.*, '
+            $queries['select'] = 'order_products.*, '
                                . 'order_stocks.code AS order_stock_code, '
                                . 'order_stocks.name AS order_stock_name, '
                                . 'order_stocks.text AS order_stock_text, '
