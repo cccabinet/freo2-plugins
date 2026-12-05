@@ -16,6 +16,12 @@ $_view['categories'] = model('select_categories', [
     'associate' => true,
 ]);
 
+// タグを取得
+$_view['tags'] = model('select_tags', [
+    'select' => 'tags.id',
+    'limit'  => 1,
+]);
+
 // 在庫数が0の規格を持つ商品があるか確認（公開中かつ有効な規格のみが対象）
 $_view['entry_out_of_stocks'] = [];
 $public_entry_ids = array_column(array_filter($_view['entries'], function ($entry) {

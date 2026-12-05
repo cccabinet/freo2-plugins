@@ -6,7 +6,7 @@
                 <svg class="bi flex-shrink-0 me-1 mb-1" width="24" height="24"><use xlink:href="#symbol-list-ul"/></svg>
                 コンテンツ
             </h2>
-            <nav style="--bs-breadcrumb-divider: '>';">
+            <nav>
                 <ol class="breadcrumb">
                     <li class="breadcrumb-item"><a href="<?php t(MAIN_FILE) ?>/admin/">ホーム</a></li>
                     <li class="breadcrumb-item active"><?php h($_view['title']) ?></li>
@@ -22,9 +22,7 @@
                 <?php if (isset($_GET['ok'])) : ?>
                 <div class="alert alert-success">
                     <svg class="bi flex-shrink-0 me-2" width="24" height="24"><use xlink:href="#symbol-exclamation-triangle-fill"/></svg>
-                    <?php if ($_GET['ok'] === 'post') : ?>
-                    ギャラリーを登録しました。
-                    <?php elseif ($_GET['ok'] === 'approve') : ?>
+                    <?php if ($_GET['ok'] === 'approve') : ?>
                     ギャラリーの承認を変更しました。
                     <?php elseif ($_GET['ok'] === 'delete') : ?>
                     ギャラリーを削除しました。
@@ -58,6 +56,9 @@
                                 <?php if (!empty($_view['categories'])) : ?>
                                 <th class="text-nowrap d-none d-md-table-cell">カテゴリー</th>
                                 <?php endif ?>
+                                <?php if (!empty($_view['tags'])) : ?>
+                                <th class="text-nowrap d-none d-md-table-cell">タグ</th>
+                                <?php endif ?>
                                 <th class="text-nowrap">作業</th>
                             </tr>
                         </thead>
@@ -74,6 +75,9 @@
                                 <th class="text-nowrap">公開</th>
                                 <?php if (!empty($_view['categories'])) : ?>
                                 <th class="text-nowrap d-none d-md-table-cell">カテゴリー</th>
+                                <?php endif ?>
+                                <?php if (!empty($_view['tags'])) : ?>
+                                <th class="text-nowrap d-none d-md-table-cell">タグ</th>
                                 <?php endif ?>
                                 <th class="text-nowrap">作業</th>
                             </tr>
@@ -94,6 +98,13 @@
                                 <td class="d-none d-md-table-cell">
                                     <?php foreach ($entry['category_sets'] as $category_sets) : ?>
                                     <div class="text-nowrap"><?php h($category_sets['category_name']) ?></div>
+                                    <?php endforeach ?>
+                                </td>
+                                <?php endif ?>
+                                <?php if (!empty($_view['tags'])) : ?>
+                                <td class="d-none d-md-table-cell">
+                                    <?php foreach ($entry['tag_sets'] as $tag_sets) : ?>
+                                    <div class="text-nowrap"><?php h($tag_sets['tag_name']) ?></div>
                                     <?php endforeach ?>
                                 </td>
                                 <?php endif ?>

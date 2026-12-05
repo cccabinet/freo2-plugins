@@ -1,6 +1,7 @@
 <?php
 
 import('app/services/entry.php');
+import('app/services/category.php');
 import('app/services/storage.php');
 import('app/services/media.php');
 import('plugins/mcp/app/services/mcp_token.php');
@@ -293,7 +294,7 @@ function service_mcp_instructions()
 {
     return 'freo2（CMS）のコンテンツを読むためのサーバーです。list_typesで型を確かめてから、search_entriesで探し、get_entryで本文を取得してください。'
          . 'サイトの趣旨や設定はget_site、コメントはlist_comments、本文に使える画像などはlist_mediaで確かめられます（本文に入れるときはinsert_htmlを使います）。'
-         . '属性はlist_attributesで確かめられます。'
+         . 'カテゴリーはlist_categories、タグはlist_tags、フィールドはlist_fields、属性はlist_attributesで確かめられます。'
          . 'トークンの範囲によっては、create_draftとupdate_draftで非公開の下書きを作れます。公開は、人が管理画面で内容を確かめてから行います。';
 }
 
@@ -624,6 +625,13 @@ function service_mcp_tools_draft()
             ],
             'description' => '属性のIDの配列（list_attributesで確かめる）。公開範囲を「指定の属性に公開」にするときに使います。指定すると、今の属性と置き換えます。',
         ],
+        'tags'         => [
+            'type'        => 'array',
+            'items'       => [
+                'type' => 'string',
+            ],
+            'description' => 'タグのコードの配列（list_tagsで確かめる）。指定すると、今のタグと置き換えます。空の配列ですべて外します。',
+        ],
         'public_begin' => [
             'type'        => 'string',
             'description' => '公開開始日時（YYYY-MM-DD HH:MM）。空文字で解除。下書きは非公開のままで、公開範囲は人が管理画面で決めます。',
@@ -750,6 +758,10 @@ function service_mcp_tools_read()
                         'type'        => 'string',
                         'description' => 'カテゴリーのコード。',
                     ],
+                    'tag'      => [
+                        'type'        => 'string',
+                        'description' => 'タグのコード（list_tagsで確かめる）。',
+                    ],
                     'public'   => [
                         'type'        => 'string',
                         'enum'        => array_keys($GLOBALS['config']['option']['entry']['public']),
@@ -777,7 +789,7 @@ function service_mcp_tools_read()
         [
             'name'        => 'get_entry',
             'title'       => 'エントリーの取得',
-            'description' => 'エントリー1件の本文・カテゴリー・フィールドの値などを返します。idか、typeとcodeの組み合わせで指定します。',
+            'description' => 'エントリー1件の本文・カテゴリー・タグ・フィールドの値などを返します。idか、typeとcodeの組み合わせで指定します。',
             'inputSchema' => [
                 'type'                 => 'object',
                 'properties'           => [
@@ -804,7 +816,7 @@ function service_mcp_tools_read()
         [
             'name'        => 'list_categories',
             'title'       => 'カテゴリーの一覧',
-            'description' => '型ごとのカテゴリーの一覧を返します。search_entriesのcategoryと、下書きのcategoriesには、ここで返すcodeを指定します。',
+            'description' => '型ごとのカテゴリーの一覧を返します。search_entriesのcategoryと、下書きのcategoriesには、ここで返すcodeを指定します。カテゴリーはcodeの「/」で階層になり、parentは親のcode（無ければnull）です。search_entriesで親を指定すると、子のカテゴリーの記事も見つかります。',
             'inputSchema' => [
                 'type'                 => 'object',
                 'properties'           => [
@@ -814,6 +826,19 @@ function service_mcp_tools_read()
                     ],
                 ],
                 'required'             => ['type'],
+                'additionalProperties' => false,
+            ],
+            'annotations' => [
+                'readOnlyHint'  => true,
+                'openWorldHint' => false,
+            ],
+        ],
+        [
+            'name'        => 'list_tags',
+            'title'       => 'タグの一覧',
+            'description' => 'タグの一覧を返します。タグは型を問わず、どの型のエントリーにも付けられます。search_entriesのtagと、下書きのtagsには、ここで返すcodeを指定します。',
+            'inputSchema' => [
+                'type'                 => 'object',
                 'additionalProperties' => false,
             ],
             'annotations' => [
@@ -1077,12 +1102,13 @@ function service_mcp_tool_search_entries($arguments, $auth)
     $type     = service_mcp_argument_string($arguments, 'type');
     $keyword  = service_mcp_argument_string($arguments, 'keyword');
     $category = service_mcp_argument_string($arguments, 'category');
+    $tag      = service_mcp_argument_string($arguments, 'tag');
     $public   = service_mcp_argument_string($arguments, 'public');
     $limit    = service_mcp_argument_integer($arguments, 'limit', 20, 1, $GLOBALS['plugin']['mcp']['search_limit']);
     $offset   = service_mcp_argument_integer($arguments, 'offset', 0, 0);
 
-    if ($type === false || $keyword === false || $category === false || $public === false) {
-        return service_mcp_output(null, 'type・keyword・category・publicは文字列で指定してください。');
+    if ($type === false || $keyword === false || $category === false || $tag === false || $public === false) {
+        return service_mcp_output(null, 'type・keyword・category・tag・publicは文字列で指定してください。');
     }
     if ($limit === false) {
         return service_mcp_output(null, 'limitは1から' . $GLOBALS['plugin']['mcp']['search_limit'] . 'までの整数で指定してください。');
@@ -1128,6 +1154,20 @@ function service_mcp_tool_search_entries($arguments, $auth)
         }
         $queries['category_sets'] = array_column($categories, 'id');
     }
+    if ($tag !== null) {
+        $tags = model('select_tags', [
+            'where' => [
+                'code = :code',
+                [
+                    'code' => $tag,
+                ],
+            ],
+        ]);
+        if (empty($tags)) {
+            return service_mcp_output(null, 'タグ「' . $tag . '」が見つかりません。list_tagsで確かめてください。');
+        }
+        $queries['tag_sets'] = array_column($tags, 'id');
+    }
     if ($public !== null) {
         $queries['public'] = $public;
     }
@@ -1156,7 +1196,7 @@ function service_mcp_tool_search_entries($arguments, $auth)
     ]);
 
     $entry_count = model('select_entries', [
-        'select' => 'COUNT(DISTINCT entries.id) AS count',
+        'select' => 'COUNT(*) AS count',
         'where'  => $where,
     ], [
         'associate' => true,
@@ -1174,6 +1214,7 @@ function service_mcp_tool_search_entries($arguments, $auth)
             'datetime'   => $entry['datetime'],
             'modified'   => $entry['modified'],
             'categories' => array_column($entry['category_sets'], 'category_code'),
+            'tags'       => array_column($entry['tag_sets'], 'tag_code'),
         ];
     }
 
@@ -1242,6 +1283,15 @@ function service_mcp_tool_get_entry($arguments, $auth)
         ];
     }
 
+    // タグ
+    $tags = [];
+    foreach ($entry['tag_sets'] as $tag_set) {
+        $tags[] = [
+            'code' => $tag_set['tag_code'],
+            'name' => $tag_set['tag_name'],
+        ];
+    }
+
     // 属性（公開範囲が「指定の属性に公開」のときに使う）
     $attributes = [];
     foreach ($entry['attribute_sets'] as $attribute_set) {
@@ -1299,6 +1349,7 @@ function service_mcp_tool_get_entry($arguments, $auth)
             'thumbnail'    => $entry['thumbnail'],
             'pictures'     => $pictures,
             'categories'   => $categories,
+            'tags'         => $tags,
             'attributes'   => $attributes,
             'fields'       => $field_values,
             'url'          => $GLOBALS['config']['http_url'] . service_entry_url($entry),
@@ -1349,7 +1400,8 @@ function service_mcp_tool_list_categories($arguments, $auth)
         return service_mcp_output(null, '型「' . $type . '」が見つかりません。list_typesで確かめてください。');
     }
 
-    $categories = model('select_categories', [
+    // 親の直後に子を並べる
+    $categories = service_category_tree(model('select_categories', [
         'where'    => [
             'type_id = :type_id',
             [
@@ -1357,19 +1409,50 @@ function service_mcp_tool_list_categories($arguments, $auth)
             ],
         ],
         'order_by' => 'sort, id',
-    ]);
+    ]));
 
     $results = [];
     foreach ($categories as $category) {
         $results[] = [
-            'code' => $category['code'],
-            'name' => $category['name'],
-            'memo' => $category['memo'],
+            'code'   => $category['code'],
+            'name'   => $category['name'],
+            'memo'   => $category['memo'],
+            'parent' => $category['parent'],
         ];
     }
 
     return service_mcp_output([
         'categories' => $results,
+    ]);
+}
+
+/**
+ * ツール: タグの一覧
+ *
+ * タグは型を問わないので、すべてを返す
+ *
+ * @param array $arguments
+ * @param array $auth
+ *
+ * @return array
+ */
+function service_mcp_tool_list_tags($arguments, $auth)
+{
+    $tags = model('select_tags', [
+        'order_by' => 'tags.sort, tags.id',
+    ]);
+
+    $results = [];
+    foreach ($tags as $tag) {
+        $results[] = [
+            'code' => $tag['code'],
+            'name' => $tag['name'],
+            'memo' => $tag['memo'],
+        ];
+    }
+
+    return service_mcp_output([
+        'tags' => $results,
     ]);
 }
 
@@ -1509,7 +1592,7 @@ function service_mcp_tool_list_comments($arguments, $auth)
     ]);
 
     $comment_count = model('select_comments', [
-        'select' => 'COUNT(DISTINCT comments.id) AS count',
+        'select' => 'COUNT(*) AS count',
         'where'  => $where,
     ], [
         'associate' => true,
@@ -1952,6 +2035,27 @@ function service_mcp_draft_entry($type, $arguments, $entry)
         $data['attribute_sets'] = array_values(array_unique($data['attribute_sets']));
     }
 
+    // タグ（型を問わない。指定しなければ、今のタグのまま）
+    if (array_key_exists('tags', $arguments) && $arguments['tags'] !== null) {
+        if (!is_array($arguments['tags'])) {
+            return [null, 'tagsはタグのコードの配列で指定してください。'];
+        }
+
+        $tag_ids = array_column(model('select_tags', []), 'id', 'code');
+
+        $data['tag_sets'] = [];
+        foreach ($arguments['tags'] as $tag) {
+            if (!is_string($tag)) {
+                return [null, 'tagsはタグのコードの配列で指定してください。'];
+            }
+            if (!isset($tag_ids[$tag])) {
+                return [null, 'タグ「' . $tag . '」が見つかりません。list_tagsで確かめてください。'];
+            }
+            $data['tag_sets'][] = $tag_ids[$tag];
+        }
+        $data['tag_sets'] = array_values(array_unique($data['tag_sets']));
+    }
+
     // フィールド（アップロードで登録するものは、保存しても消えないので含めない。メディアからの複製は後で組み立てる）
     $fields = model('select_fields', [
         'where'    => [
@@ -2285,6 +2389,7 @@ function service_mcp_tool_create_draft($arguments, $auth)
         'field_sets'     => $data['field_sets'],
         'category_sets'  => $data['category_sets'],
         'attribute_sets' => $data['attribute_sets'],
+        'tag_sets'       => isset($data['tag_sets']) ? $data['tag_sets'] : null,
         'files'          => $data['files'],
         'picture_files'  => $data['picture_files'],
     ]);
@@ -2386,6 +2491,7 @@ function service_mcp_tool_update_draft($arguments, $auth)
         'field_sets'     => $data['field_sets'],
         'category_sets'  => $data['category_sets'],
         'attribute_sets' => $data['attribute_sets'],
+        'tag_sets'       => isset($data['tag_sets']) ? $data['tag_sets'] : null,
         'files'          => $data['files'],
         'picture_files'  => $data['picture_files'],
     ]);

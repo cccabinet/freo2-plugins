@@ -227,11 +227,12 @@ test.scenario = [
             test.click('form.register button[type="submit"]');
         });
     },
-    // 商品一覧: 登録できたことを確認して、規格管理へ移動する
+    // 商品編集: 登録できたことを確認して、規格管理へ移動する（一覧の「規格」のリンクと同じURL）
     function() {
         test.assertText('div.alert-success', '商品を登録しました。', '商品を登録できていません。');
+        test.assertValue('form.register input[name="code"]', scenarioCatalog.code, '登録した後に、登録した商品の編集画面が表示されていません。');
 
-        test.click(codeRow(scenarioCatalog.code).find('a:contains("規格")'), '一覧の ' + scenarioCatalog.code + ' の規格へのリンクが見つかりません。');
+        test.visit('/admin/spec?entry_id=' + $('form.register input[name="id"]').val());
     },
     // 規格一覧: 登録ページへ移動する
     function() {

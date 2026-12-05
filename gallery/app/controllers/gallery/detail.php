@@ -24,7 +24,7 @@ $galleries = service_entry_select_published('gallery', [
 if (empty($galleries)) {
     warning('ギャラリーが見つかりません。');
 } else {
-    $_view['entry'] = $galleries[0];
+    $_view['entry'] = service_entry_set_urls($galleries[0]);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

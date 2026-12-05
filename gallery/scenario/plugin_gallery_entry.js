@@ -122,11 +122,9 @@ test.scenario = [
     },
     // 登録できたことを確認して、ダッシュボードに移動
     function() {
-        var row = codeRow(scenarioGallery.code);
-
         test.assertText('div.alert-success', 'ギャラリーを登録しました。', '作品を登録できていません。');
-        test.assert(row.length === 1, '登録した作品が一覧にありません。');
-        test.assert(row.find('span.badge').last().text().trim() === '公開', '登録した作品の公開が「公開」になっていません。');
+        test.assertValue('form.register input[name="code"]', scenarioGallery.code, '登録した後に、登録した作品の編集画面が表示されていません。');
+        test.assertValue('form.register select[name="public"]', 'all', '登録した作品の公開が「公開」になっていません。');
 
         test.visit('/admin/');
     },
@@ -177,7 +175,7 @@ test.scenario = [
     // 変更できたことを確認して、公開側の詳細に移動
     function() {
         test.assertText('div.alert-success', 'ギャラリーを登録しました。', '作品を編集できていません。');
-        test.assert(codeRow(scenarioGallery.code).find('span.badge').last().text().trim() === 'パスワード認証で公開', '作品の公開が「パスワード認証で公開」になっていません。');
+        test.assertValue('form.register select[name="public"]', 'password', '作品の公開が「パスワード認証で公開」になっていません。');
 
         test.visit('/gallery/detail/' + scenarioGallery.code);
     },
