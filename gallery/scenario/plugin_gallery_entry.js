@@ -128,17 +128,24 @@ test.scenario = [
 
         test.visit('/admin/');
     },
-    // ダッシュボードにギャラリー数のボックスが表示されていることを確認して、公開側の一覧に移動（本体がデータの定義から出す）
+    // ダッシュボードにギャラリーのボックスが表示されていることを確認して、公開側の一覧に移動（本体がデータの定義から出す）
     function() {
-        test.wait(function() {
-            return $('div.card-header:contains("ギャラリー数")').length === 1;
-        }, function() {
-            var count = $('div.card-header:contains("ギャラリー数")').closest('div.card').find('a').text().trim();
+        var galleryBox = function() {
+            return $('div.dashboard div.card-header a').filter(function() {
+                return $(this).text().trim() === 'ギャラリー';
+            }).closest('div.card');
+        };
 
-            test.assert(count === '1', 'ダッシュボードのギャラリー数が 1 になっていません。（' + count + '）');
+        test.wait(function() {
+            return galleryBox().length === 1;
+        }, function() {
+            var count = galleryBox().find('span.fs-4').text().trim();
+
+            test.assert(galleryBox().find('div.card-header a').attr('href').indexOf('/admin/gallery') !== -1, 'ダッシュボードのギャラリーのボックスが、ギャラリー管理へのリンクになっていません。');
+            test.assert(count === '1', 'ダッシュボードのギャラリーの件数が 1 になっていません。（' + count + '）');
 
             test.visit('/gallery/');
-        }, 'ダッシュボードに「ギャラリー数」のボックスが表示されていません。');
+        }, 'ダッシュボードに「ギャラリー」のボックスが表示されていません。');
     },
     // 公開側の一覧に作品があることを確認して、詳細に移動
     function() {

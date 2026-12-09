@@ -77,9 +77,9 @@ function service_order_shipping_insert($queries, $options = [])
 function service_order_shipping_update($queries, $options = [])
 {
     $update_options = [
-        'id'         => isset($options['id'])         ? $options['id']         : null,
-        'update'     => isset($options['update'])     ? $options['update']     : null,
-        'record_id'  => isset($options['record_id'])  ? $options['record_id']  : null,
+        'id'         => $options['id']         ?? null,
+        'update'     => $options['update']     ?? null,
+        'record_id'  => $options['record_id']  ?? null,
     ];
     if (array_key_exists('items', $options)) {
         $update_options['items'] = $options['items'];

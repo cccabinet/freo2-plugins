@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (isset($_POST['exec']) && $_POST['exec'] === 'password') {
         // パスワード認証
-        if (service_entry_password($entries[0], isset($_POST['password']) ? $_POST['password'] : '')) {
+        if (service_entry_password($entries[0], $_POST['password'] ?? '')) {
             // リダイレクト
             redirect(service_entry_url($entries[0]));
         } else {
@@ -125,8 +125,4 @@ if ($GLOBALS['plugin']['order']['setting']['use_stock'] && !empty($_view['order_
 }
 
 // タイトル
-if (isset($_view['entry']['title'])) {
-    $_view['title'] = $_view['entry']['title'];
-} else {
-    $_view['title'] = 'エントリー';
-}
+$_view['title'] = $_view['entry']['title'] ?? 'エントリー';

@@ -14,7 +14,7 @@ function select_order_specs($queries, $options = [])
 {
     $queries = db_placeholder($queries);
     $options = [
-        'associate' => isset($options['associate']) ? $options['associate'] : false,
+        'associate' => $options['associate'] ?? false,
     ];
 
     if ($options['associate'] === true) {
@@ -139,16 +139,16 @@ function delete_order_specs($queries, $options = [])
 {
     $queries = db_placeholder($queries);
     $options = [
-        'softdelete' => isset($options['softdelete']) ? $options['softdelete'] : true,
-        'product'    => isset($options['product'])    ? $options['product']    : true,
+        'softdelete' => $options['softdelete'] ?? true,
+        'product'    => $options['product']    ?? true,
     ];
 
     // 削除するデータのIDを取得
     $order_specs = db_select([
         'select' => 'id',
         'from'   => DATABASE_PREFIX . 'order_specs AS order_specs',
-        'where'  => isset($queries['where']) ? $queries['where'] : '',
-        'limit'  => isset($queries['limit']) ? $queries['limit'] : '',
+        'where'  => $queries['where'] ?? '',
+        'limit'  => $queries['limit'] ?? '',
     ]);
 
     $ids = [];
@@ -174,8 +174,8 @@ function delete_order_specs($queries, $options = [])
                 'deleted' => localdate('Y-m-d H:i:s'),
                 'code'    => ['CONCAT(\'DELETED ' . localdate('YmdHis') . ' \', code)'],
             ],
-            'where'  => isset($queries['where']) ? $queries['where'] : '',
-            'limit'  => isset($queries['limit']) ? $queries['limit'] : '',
+            'where'  => $queries['where'] ?? '',
+            'limit'  => $queries['limit'] ?? '',
         ]);
         if (!$resource) {
             return $resource;
@@ -184,8 +184,8 @@ function delete_order_specs($queries, $options = [])
         // データを削除
         $resource = db_delete([
             'delete_from' => DATABASE_PREFIX . 'order_specs',
-            'where'       => isset($queries['where']) ? $queries['where'] : '',
-            'limit'       => isset($queries['limit']) ? $queries['limit'] : '',
+            'where'       => $queries['where'] ?? '',
+            'limit'       => $queries['limit'] ?? '',
         ]);
         if (!$resource) {
             return $resource;
@@ -258,7 +258,7 @@ function normalize_order_specs($queries, $options = [])
 function validate_order_specs($queries, $options = [])
 {
     $options = [
-        'duplicate' => isset($options['duplicate']) ? $options['duplicate'] : true,
+        'duplicate' => $options['duplicate'] ?? true,
     ];
 
     $messages = [];

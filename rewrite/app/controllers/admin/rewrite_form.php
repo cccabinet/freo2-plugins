@@ -14,13 +14,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 入力データを整理
     $post = [
         'rewrite_rule' => model('normalize_rewrite_rules', [
-            'id'       => isset($_POST['id'])       ? $_POST['id']       : '',
-            'enabled'  => isset($_POST['enabled'])  ? $_POST['enabled']  : '',
-            'name'     => isset($_POST['name'])     ? $_POST['name']     : '',
-            'url'      => isset($_POST['url'])      ? $_POST['url']      : '',
-            'rewrited' => isset($_POST['rewrited']) ? $_POST['rewrited'] : '',
-            'type'     => isset($_POST['type'])     ? $_POST['type']     : '',
-            'memo'     => isset($_POST['memo'])     ? $_POST['memo']     : '',
+            'id'       => $_POST['id']       ?? '',
+            'enabled'  => $_POST['enabled']  ?? '',
+            'name'     => $_POST['name']     ?? '',
+            'url'      => $_POST['url']      ?? '',
+            'rewrited' => $_POST['rewrited'] ?? '',
+            'type'     => $_POST['type']     ?? '',
+            'memo'     => $_POST['memo']     ?? '',
         ]),
     ];
 

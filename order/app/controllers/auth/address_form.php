@@ -14,16 +14,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 入力データを整理
     $post = [
         'order_address' => model('normalize_order_addresses', [
-            'id'         => isset($_POST['id'])         ? $_POST['id']         : '',
-            'name_01'    => isset($_POST['name_01'])    ? $_POST['name_01']    : '',
-            'name_02'    => isset($_POST['name_02'])    ? $_POST['name_02']    : '',
-            'kana_01'    => isset($_POST['kana_01'])    ? $_POST['kana_01']    : '',
-            'kana_02'    => isset($_POST['kana_02'])    ? $_POST['kana_02']    : '',
-            'zipcode'    => isset($_POST['zipcode'])    ? $_POST['zipcode']    : '',
-            'prefecture' => isset($_POST['prefecture']) ? $_POST['prefecture'] : '',
-            'address_01' => isset($_POST['address_01']) ? $_POST['address_01'] : '',
-            'address_02' => isset($_POST['address_02']) ? $_POST['address_02'] : '',
-            'telephone'  => isset($_POST['telephone'])  ? $_POST['telephone']  : '',
+            'id'         => $_POST['id']         ?? '',
+            'name_01'    => $_POST['name_01']    ?? '',
+            'name_02'    => $_POST['name_02']    ?? '',
+            'kana_01'    => $_POST['kana_01']    ?? '',
+            'kana_02'    => $_POST['kana_02']    ?? '',
+            'zipcode'    => $_POST['zipcode']    ?? '',
+            'prefecture' => $_POST['prefecture'] ?? '',
+            'address_01' => $_POST['address_01'] ?? '',
+            'address_02' => $_POST['address_02'] ?? '',
+            'telephone'  => $_POST['telephone']  ?? '',
         ]),
     ];
 

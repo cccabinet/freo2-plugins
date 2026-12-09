@@ -14,11 +14,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 入力データを整理
     $post = [
         'order_product' => model('normalize_order_products', [
-            'id'       => isset($_POST['id'])       ? $_POST['id']       : '',
-            'spec_id'  => isset($_POST['spec_id'])  ? $_POST['spec_id']  : '',
-            'stock_id' => isset($_POST['stock_id']) ? $_POST['stock_id'] : '',
-            'quantity' => isset($_POST['quantity']) ? $_POST['quantity'] : '',
-            'memo'     => isset($_POST['memo'])     ? $_POST['memo']     : '',
+            'id'       => $_POST['id']       ?? '',
+            'spec_id'  => $_POST['spec_id']  ?? '',
+            'stock_id' => $_POST['stock_id'] ?? '',
+            'quantity' => $_POST['quantity'] ?? '',
+            'memo'     => $_POST['memo']     ?? '',
         ]),
     ];
 

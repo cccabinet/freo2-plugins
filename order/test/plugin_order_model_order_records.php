@@ -18,7 +18,7 @@ import('plugins/order/app/models/order_products.php');
 import('plugins/order/app/models/order_stocks.php');
 
 // 在庫を減らすかどうかは設定で変わるので、テスト側で固定する（既定は無効）
-$setting_use_stock = isset($GLOBALS['plugin']['order']['setting']['use_stock']) ? $GLOBALS['plugin']['order']['setting']['use_stock'] : null;
+$setting_use_stock = $GLOBALS['plugin']['order']['setting']['use_stock'] ?? null;
 $GLOBALS['plugin']['order']['setting']['use_stock'] = false;
 
 // 既存データ削除

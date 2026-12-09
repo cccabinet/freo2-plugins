@@ -2,6 +2,12 @@
 
 import('app/services/recaptcha.php');
 
+/*
+unset($_SESSION['cart']);
+unset($_SESSION['item']);
+exit('OK');
+*/
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ワンタイムトークン
     if (!token('check')) {
@@ -16,27 +22,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 入力データを整理
     $post = [
         'order_record' => model('normalize_order_records', [
-            'provide'       => isset($_POST['provide'])       ? $_POST['provide']       : '',
-            'payment_id'    => isset($_POST['payment_id'])    ? $_POST['payment_id']    : '',
-          //'payment_fee'   => isset($_POST['payment_fee'])   ? $_POST['payment_fee']   : '',
-            'delivery_id'   => isset($_POST['delivery_id'])   ? $_POST['delivery_id']   : '',
-          //'delivery_cost' => isset($_POST['delivery_cost']) ? $_POST['delivery_cost'] : '',
-          //'discount'      => isset($_POST['discount'])      ? $_POST['discount']      : '',
-          //'shipping_date' => isset($_POST['shipping_date']) ? $_POST['shipping_date'] : '',
-          //'status'        => isset($_POST['status'])        ? $_POST['status']        : '',
-            'user_id'       => isset($_POST['user_id'])       ? $_POST['user_id']       : '',
-            'email'         => isset($_POST['email'])         ? $_POST['email']         : '',
-            'name_01'       => isset($_POST['name_01'])       ? $_POST['name_01']       : '',
-            'name_02'       => isset($_POST['name_02'])       ? $_POST['name_02']       : '',
-            'kana_01'       => isset($_POST['kana_01'])       ? $_POST['kana_01']       : '',
-            'kana_02'       => isset($_POST['kana_02'])       ? $_POST['kana_02']       : '',
-            'zipcode'       => isset($_POST['zipcode'])       ? $_POST['zipcode']       : '',
-            'prefecture'    => isset($_POST['prefecture'])    ? $_POST['prefecture']    : '',
-            'address_01'    => isset($_POST['address_01'])    ? $_POST['address_01']    : '',
-            'address_02'    => isset($_POST['address_02'])    ? $_POST['address_02']    : '',
-            'telephone'     => isset($_POST['telephone'])     ? $_POST['telephone']     : '',
-            'text'          => isset($_POST['text'])          ? $_POST['text']          : '',
-            'message'       => isset($_POST['message'])       ? $_POST['message']       : '',
+            'provide'       => $_POST['provide']       ?? '',
+            'payment_id'    => $_POST['payment_id']    ?? '',
+          //'payment_fee'   => $_POST['payment_fee']   ?? '',
+            'delivery_id'   => $_POST['delivery_id']   ?? '',
+          //'delivery_cost' => $_POST['delivery_cost'] ?? '',
+          //'discount'      => $_POST['discount']      ?? '',
+          //'shipping_date' => $_POST['shipping_date'] ?? '',
+          //'status'        => $_POST['status']        ?? '',
+            'user_id'       => $_POST['user_id']       ?? '',
+            'email'         => $_POST['email']         ?? '',
+            'name_01'       => $_POST['name_01']       ?? '',
+            'name_02'       => $_POST['name_02']       ?? '',
+            'kana_01'       => $_POST['kana_01']       ?? '',
+            'kana_02'       => $_POST['kana_02']       ?? '',
+            'zipcode'       => $_POST['zipcode']       ?? '',
+            'prefecture'    => $_POST['prefecture']    ?? '',
+            'address_01'    => $_POST['address_01']    ?? '',
+            'address_02'    => $_POST['address_02']    ?? '',
+            'telephone'     => $_POST['telephone']     ?? '',
+            'text'          => $_POST['text']          ?? '',
+            'message'       => $_POST['message']       ?? '',
         ]),
     ];
 

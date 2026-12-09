@@ -116,7 +116,7 @@ function delete_order_addresses($queries, $options = [])
 {
     $queries = db_placeholder($queries);
     $options = [
-        'softdelete' => isset($options['softdelete']) ? $options['softdelete'] : true,
+        'softdelete' => $options['softdelete'] ?? true,
     ];
 
     if ($options['softdelete'] === true) {
@@ -126,8 +126,8 @@ function delete_order_addresses($queries, $options = [])
             'set'    => [
                 'deleted' => localdate('Y-m-d H:i:s'),
             ],
-            'where'  => isset($queries['where']) ? $queries['where'] : '',
-            'limit'  => isset($queries['limit']) ? $queries['limit'] : '',
+            'where'  => $queries['where'] ?? '',
+            'limit'  => $queries['limit'] ?? '',
         ]);
         if (!$resource) {
             return $resource;
@@ -136,8 +136,8 @@ function delete_order_addresses($queries, $options = [])
         // データを削除
         $resource = db_delete([
             'delete_from' => DATABASE_PREFIX . 'order_addresses',
-            'where'       => isset($queries['where']) ? $queries['where'] : '',
-            'limit'       => isset($queries['limit']) ? $queries['limit'] : '',
+            'where'       => $queries['where'] ?? '',
+            'limit'       => $queries['limit'] ?? '',
         ]);
         if (!$resource) {
             return $resource;

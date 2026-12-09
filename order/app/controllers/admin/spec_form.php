@@ -14,18 +14,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 入力データを整理
     $post = [
         'order_spec' => model('normalize_order_specs', [
-            'id'            => isset($_POST['id'])            ? $_POST['id']            : '',
-            'entry_id'      => isset($_POST['entry_id'])      ? $_POST['entry_id']      : '',
-            'code'          => isset($_POST['code'])          ? $_POST['code']          : '',
-            'enabled'       => isset($_POST['enabled'])       ? $_POST['enabled']       : '',
-            'name'          => isset($_POST['name'])          ? $_POST['name']          : '',
-            'provide'       => isset($_POST['provide'])       ? $_POST['provide']       : '',
-            'selling_price' => isset($_POST['selling_price']) ? $_POST['selling_price'] : '',
-            'regular_price' => isset($_POST['regular_price']) ? $_POST['regular_price'] : '',
-            'shipping_cost' => isset($_POST['shipping_cost']) ? $_POST['shipping_cost'] : '',
-            'delivery_days' => isset($_POST['delivery_days']) ? $_POST['delivery_days'] : '',
-            'sales_limit'   => isset($_POST['sales_limit'])   ? $_POST['sales_limit']   : '',
-            'memo'          => isset($_POST['memo'])          ? $_POST['memo']          : '',
+            'id'            => $_POST['id']            ?? '',
+            'entry_id'      => $_POST['entry_id']      ?? '',
+            'code'          => $_POST['code']          ?? '',
+            'enabled'       => $_POST['enabled']       ?? '',
+            'name'          => $_POST['name']          ?? '',
+            'provide'       => $_POST['provide']       ?? '',
+            'selling_price' => $_POST['selling_price'] ?? '',
+            'regular_price' => $_POST['regular_price'] ?? '',
+            'shipping_cost' => $_POST['shipping_cost'] ?? '',
+            'delivery_days' => $_POST['delivery_days'] ?? '',
+            'sales_limit'   => $_POST['sales_limit']   ?? '',
+            'memo'          => $_POST['memo']          ?? '',
         ]),
     ];
 

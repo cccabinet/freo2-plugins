@@ -35,9 +35,9 @@ function service_order_record_insert($queries, $options = [])
 function service_order_record_update($queries, $options = [])
 {
     $options = [
-        'id'     => isset($options['id'])     ? $options['id']     : null,
-        'update' => isset($options['update']) ? $options['update'] : null,
-        'items'  => isset($options['items'])  ? $options['items']  : null,
+        'id'     => $options['id']     ?? null,
+        'update' => $options['update'] ?? null,
+        'items'  => $options['items']  ?? null,
     ];
 
     // 最終編集日時を確認
