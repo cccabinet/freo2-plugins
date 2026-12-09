@@ -2139,7 +2139,7 @@ function service_mcp_draft_entry($type, $arguments, $entry)
 /**
  * 下書きの画像・ファイルを組み立て
  *
- * メディアのファイルを複製して使う（set_file_entries_put() の temp に、メディアの場所を渡す）。新しいファイルは受け取らない
+ * メディアのファイルを複製して使う（put_file_entries() の temp に、メディアの場所を渡す）。新しいファイルは受け取らない
  *
  * @param array      $type
  * @param array      $arguments
@@ -2266,7 +2266,7 @@ function service_mcp_draft_files($type, $arguments, $entry, $fields, $field_uplo
  * @param string $path   メディアのパス（例: images/photo.jpg）
  * @param string $format 形式（app/config.php の file_permission のキー。image か file）
  *
- * @return array 0 にファイル（['name' => ファイル名, 'temp' => メディアの場所]）、1 にエラーのメッセージ（無ければ null）
+ * @return array 0 にファイル（['name' => ファイル名, 'temp' => メディアの場所, 'temp_thumbnail' => メディアのサムネイルの場所（あるときだけ）]）、1 にエラーのメッセージ（無ければ null）
  */
 function service_mcp_media_file($path, $format)
 {
@@ -2292,13 +2292,16 @@ function service_mcp_media_file($path, $format)
         return [null, 'メディア「' . $path . '」が見つかりません。list_mediaで確かめてください。'];
     }
 
-    return [
-        [
-            'name' => basename($path),
-            'temp' => $key,
-        ],
-        null,
+    // メディアのサムネイルがあれば、エントリーのファイルのサムネイルとして一緒に複製する
+    $file = [
+        'name' => basename($path),
+        'temp' => $key,
     ];
+    if ($format === 'image' && service_storage_exist($GLOBALS['config']['file_target']['thumbnail'] . 'medias/' . $path)) {
+        $file['temp_thumbnail'] = $GLOBALS['config']['file_target']['thumbnail'] . 'medias/' . $path;
+    }
+
+    return [$file, null];
 }
 
 /**
