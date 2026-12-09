@@ -59,7 +59,7 @@ if (empty($_SESSION['post']['mcp_token']['id'])) {
         ],
     ], [
         'id'     => intval($_SESSION['post']['mcp_token']['id']),
-        'update' => isset($_SESSION['update']['mcp_token']) ? $_SESSION['update']['mcp_token'] : null,
+        'update' => $_SESSION['update']['mcp_token'] ?? null,
     ]);
     if (!$resource) {
         error('データを編集できません。');

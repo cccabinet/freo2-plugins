@@ -16,18 +16,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 入力データを整理
     $post = [
         'contact' => model('normalize_contacts', [
-            'name'    => isset($_POST['name'])    ? $_POST['name']    : '',
-            'email'   => isset($_POST['email'])   ? $_POST['email']   : '',
-            'subject' => isset($_POST['subject']) ? $_POST['subject'] : '',
-            'message' => isset($_POST['message']) ? $_POST['message'] : '',
+            'name'    => $_POST['name']    ?? '',
+            'email'   => $_POST['email']   ?? '',
+            'subject' => $_POST['subject'] ?? '',
+            'message' => $_POST['message'] ?? '',
         ]),
     ];
 
     // 会社名を整理
-    $post['contact']['company'] = isset($_POST['company']) ? $_POST['company'] : '';
+    $post['contact']['company'] = $_POST['company'] ?? '';
 
     // 電話番号を整理
-    $post['contact']['tel'] = isset($_POST['tel']) ? $_POST['tel'] : '';
+    $post['contact']['tel'] = $_POST['tel'] ?? '';
 
     // 入力データを検証
     $warnings = model('validate_contacts', $post['contact']);

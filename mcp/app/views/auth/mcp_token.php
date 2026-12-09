@@ -73,7 +73,7 @@
                         <?php foreach ($_view['mcp_tokens'] as $mcp_token) : ?>
                         <tr>
                             <td><?php h(truncate($mcp_token['name'], 50)) ?></td>
-                            <td class="d-none d-md-table-cell"><?php h(isset($_view['users'][$mcp_token['user_id']]) ? $_view['users'][$mcp_token['user_id']] : '') ?></td>
+                            <td class="d-none d-md-table-cell"><?php h($_view['users'][$mcp_token['user_id']] ?? '') ?></td>
                             <td><span class="badge <?php t(app_badge('scope', $mcp_token['scope'])) ?>"><?php h($GLOBALS['plugin']['mcp']['option']['mcp_token']['scope'][$mcp_token['scope']]) ?></span></td>
                             <td class="d-none d-md-table-cell">
                                 <?php if ($mcp_token['expire'] === null) : ?>

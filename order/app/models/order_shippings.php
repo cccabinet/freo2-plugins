@@ -41,7 +41,7 @@ function insert_order_shippings($queries, $options = [])
 {
     $queries = db_placeholder($queries);
     $options = [
-        'items' => isset($options['items']) ? $options['items'] : [],
+        'items' => $options['items'] ?? [],
     ];
 
     // 初期値を取得
@@ -132,16 +132,16 @@ function delete_order_shippings($queries, $options = [])
 {
     $queries = db_placeholder($queries);
     $options = [
-        'softdelete'    => isset($options['softdelete'])    ? $options['softdelete']    : true,
-        'shipping_item' => isset($options['shipping_item']) ? $options['shipping_item'] : true,
+        'softdelete'    => $options['softdelete']    ?? true,
+        'shipping_item' => $options['shipping_item'] ?? true,
     ];
 
     // 削除するデータのIDを取得
     $order_shippings = db_select([
         'select' => 'id',
         'from'   => DATABASE_PREFIX . 'order_shippings AS order_shippings',
-        'where'  => isset($queries['where']) ? $queries['where'] : '',
-        'limit'  => isset($queries['limit']) ? $queries['limit'] : '',
+        'where'  => $queries['where'] ?? '',
+        'limit'  => $queries['limit'] ?? '',
     ]);
 
     $ids = [];
@@ -166,8 +166,8 @@ function delete_order_shippings($queries, $options = [])
             'set'    => [
                 'deleted' => localdate('Y-m-d H:i:s'),
             ],
-            'where'  => isset($queries['where']) ? $queries['where'] : '',
-            'limit'  => isset($queries['limit']) ? $queries['limit'] : '',
+            'where'  => $queries['where'] ?? '',
+            'limit'  => $queries['limit'] ?? '',
         ]);
         if (!$resource) {
             return $resource;
@@ -176,8 +176,8 @@ function delete_order_shippings($queries, $options = [])
         // データを削除
         $resource = db_delete([
             'delete_from' => DATABASE_PREFIX . 'order_shippings',
-            'where'       => isset($queries['where']) ? $queries['where'] : '',
-            'limit'       => isset($queries['limit']) ? $queries['limit'] : '',
+            'where'       => $queries['where'] ?? '',
+            'limit'       => $queries['limit'] ?? '',
         ]);
         if (!$resource) {
             return $resource;

@@ -14,16 +14,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 入力データを整理
     $post = [
         'order_delivery' => model('normalize_order_deliveries', [
-            'id'         => isset($_POST['id'])         ? $_POST['id']         : '',
-            'enabled'    => isset($_POST['enabled'])    ? $_POST['enabled']    : '',
-            'name'       => isset($_POST['name'])       ? $_POST['name']       : '',
-            'text'       => isset($_POST['text'])       ? $_POST['text']       : '',
-            'cost'       => isset($_POST['cost'])       ? $_POST['cost']       : '',
-            'surcharge'  => isset($_POST['surcharge'])  ? $_POST['surcharge']  : '',
-            'calculate'  => isset($_POST['calculate'])  ? $_POST['calculate']  : '',
-            'threshold'  => isset($_POST['threshold'])  ? $_POST['threshold']  : '',
-            'discounted' => isset($_POST['discounted']) ? $_POST['discounted'] : '',
-            'memo'       => isset($_POST['memo'])       ? $_POST['memo']       : '',
+            'id'         => $_POST['id']         ?? '',
+            'enabled'    => $_POST['enabled']    ?? '',
+            'name'       => $_POST['name']       ?? '',
+            'text'       => $_POST['text']       ?? '',
+            'cost'       => $_POST['cost']       ?? '',
+            'surcharge'  => $_POST['surcharge']  ?? '',
+            'calculate'  => $_POST['calculate']  ?? '',
+            'threshold'  => $_POST['threshold']  ?? '',
+            'discounted' => $_POST['discounted'] ?? '',
+            'memo'       => $_POST['memo']       ?? '',
         ]),
     ];
 

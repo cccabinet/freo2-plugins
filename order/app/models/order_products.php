@@ -14,7 +14,7 @@ function select_order_products($queries, $options = [])
 {
     $queries = db_placeholder($queries);
     $options = [
-        'associate' => isset($options['associate']) ? $options['associate'] : false,
+        'associate' => $options['associate'] ?? false,
     ];
 
     if ($options['associate'] === true) {
@@ -143,7 +143,7 @@ function delete_order_products($queries, $options = [])
 {
     $queries = db_placeholder($queries);
     $options = [
-        'softdelete' => isset($options['softdelete']) ? $options['softdelete'] : true,
+        'softdelete' => $options['softdelete'] ?? true,
     ];
 
     if ($options['softdelete'] === true) {
@@ -153,8 +153,8 @@ function delete_order_products($queries, $options = [])
             'set'    => [
                 'deleted' => localdate('Y-m-d H:i:s'),
             ],
-            'where'  => isset($queries['where']) ? $queries['where'] : '',
-            'limit'  => isset($queries['limit']) ? $queries['limit'] : '',
+            'where'  => $queries['where'] ?? '',
+            'limit'  => $queries['limit'] ?? '',
         ]);
         if (!$resource) {
             return $resource;
@@ -163,8 +163,8 @@ function delete_order_products($queries, $options = [])
         // データを削除
         $resource = db_delete([
             'delete_from' => DATABASE_PREFIX . 'order_products',
-            'where'       => isset($queries['where']) ? $queries['where'] : '',
-            'limit'       => isset($queries['limit']) ? $queries['limit'] : '',
+            'where'       => $queries['where'] ?? '',
+            'limit'       => $queries['limit'] ?? '',
         ]);
         if (!$resource) {
             return $resource;
@@ -217,7 +217,7 @@ function normalize_order_products($queries, $options = [])
 function validate_order_products($queries, $options = [])
 {
     $options = [
-        'duplicate' => isset($options['duplicate']) ? $options['duplicate'] : true,
+        'duplicate' => $options['duplicate'] ?? true,
     ];
 
     $messages = [];

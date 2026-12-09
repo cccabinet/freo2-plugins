@@ -53,7 +53,7 @@ $setting_values = [
     'page_use_thumbnail'  => 0,
 ];
 foreach ($setting_values as $key => $value) {
-    $setting_backup[$key]    = isset($GLOBALS['setting'][$key]) ? $GLOBALS['setting'][$key] : null;
+    $setting_backup[$key]    = $GLOBALS['setting'][$key] ?? null;
     $GLOBALS['setting'][$key] = $value;
 }
 
@@ -1789,7 +1789,7 @@ db_insert([
             'sort'     => 99,
         ],
     ]);
-    $plugin_backup = isset($GLOBALS['plugin']) ? $GLOBALS['plugin'] : null;
+    $plugin_backup = $GLOBALS['plugin'] ?? null;
 
     // 確認（data を持たないプラグインの型は、読めるが下書きは作れない）
     $GLOBALS['plugin']['mcptestplugin'] = [

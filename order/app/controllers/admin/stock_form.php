@@ -14,15 +14,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 入力データを整理
     $post = [
         'order_stock' => model('normalize_order_stocks', [
-            'id'         => isset($_POST['id'])         ? $_POST['id']         : '',
-            'code'       => isset($_POST['code'])       ? $_POST['code']       : '',
-            'name'       => isset($_POST['name'])       ? $_POST['name']       : '',
-            'text'       => isset($_POST['text'])       ? $_POST['text']       : '',
-            'kind'       => isset($_POST['kind'])       ? $_POST['kind']       : '',
-            'download'   => isset($_POST['download'])   ? $_POST['download']   : '',
-            'quantity'   => isset($_POST['quantity'])   ? $_POST['quantity']   : '',
-            'cost_price' => isset($_POST['cost_price']) ? $_POST['cost_price'] : '',
-            'memo'       => isset($_POST['memo'])       ? $_POST['memo']       : '',
+            'id'         => $_POST['id']         ?? '',
+            'code'       => $_POST['code']       ?? '',
+            'name'       => $_POST['name']       ?? '',
+            'text'       => $_POST['text']       ?? '',
+            'kind'       => $_POST['kind']       ?? '',
+            'download'   => $_POST['download']   ?? '',
+            'quantity'   => $_POST['quantity']   ?? '',
+            'cost_price' => $_POST['cost_price'] ?? '',
+            'memo'       => $_POST['memo']       ?? '',
         ]),
     ];
 

@@ -33,9 +33,9 @@ $_view['categories'] = service_category_tree(model('select_categories', [
 // 子孫のカテゴリーも含めた作品の数（子孫にも作品が無いカテゴリーは、見出しごと出さない）
 $counts = [];
 foreach (array_reverse($_view['categories']) as $category) {
-    $counts[$category['code']] = (isset($counts[$category['code']]) ? $counts[$category['code']] : 0) + (isset($_view['entry_sets'][$category['id']]) ? count($_view['entry_sets'][$category['id']]) : 0);
+    $counts[$category['code']] = ($counts[$category['code']] ?? 0) + (isset($_view['entry_sets'][$category['id']]) ? count($_view['entry_sets'][$category['id']]) : 0);
     if ($category['parent'] !== null) {
-        $counts[$category['parent']] = (isset($counts[$category['parent']]) ? $counts[$category['parent']] : 0) + $counts[$category['code']];
+        $counts[$category['parent']] = ($counts[$category['parent']] ?? 0) + $counts[$category['code']];
     }
 }
 foreach ($_view['categories'] as $index => $category) {

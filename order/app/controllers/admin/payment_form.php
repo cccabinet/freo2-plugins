@@ -14,12 +14,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 入力データを整理
     $post = [
         'order_payment' => model('normalize_order_payments', [
-            'id'      => isset($_POST['id'])      ? $_POST['id']      : '',
-            'enabled' => isset($_POST['enabled']) ? $_POST['enabled'] : '',
-            'name'    => isset($_POST['name'])    ? $_POST['name']    : '',
-            'text'    => isset($_POST['text'])    ? $_POST['text']    : '',
-            'fee'     => isset($_POST['fee'])     ? $_POST['fee']     : '',
-            'memo'    => isset($_POST['memo'])    ? $_POST['memo']    : '',
+            'id'      => $_POST['id']      ?? '',
+            'enabled' => $_POST['enabled'] ?? '',
+            'name'    => $_POST['name']    ?? '',
+            'text'    => $_POST['text']    ?? '',
+            'fee'     => $_POST['fee']     ?? '',
+            'memo'    => $_POST['memo']    ?? '',
         ]),
     ];
 

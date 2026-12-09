@@ -32,11 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // 入力データを整理（範囲は発行するときだけ受け取る。変えたいときは発行し直す）
     $input = [
-        'name'   => isset($_POST['name'])   ? $_POST['name']   : '',
-        'expire' => isset($_POST['expire']) ? $_POST['expire'] : '',
+        'name'   => $_POST['name']   ?? '',
+        'expire' => $_POST['expire'] ?? '',
     ];
     if ($current === null) {
-        $input['scope'] = isset($_POST['scope']) ? $_POST['scope'] : '';
+        $input['scope'] = $_POST['scope'] ?? '';
     }
     $post = [
         'mcp_token' => model('normalize_mcp_tokens', $input),

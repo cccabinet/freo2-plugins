@@ -371,7 +371,7 @@ function service_mcp_handle($message, $headers, $auth)
 
     if ($method === 'initialize') {
         // 以前の版の初期化（求められた版に対応していれば同じ版、そうでなければ既定の版を返す）
-        $requested = isset($params['protocolVersion']) ? $params['protocolVersion'] : null;
+        $requested = $params['protocolVersion'] ?? null;
 
         return service_mcp_result($id, [
             'protocolVersion' => in_array($requested, $plugin['legacy_versions'], true) ? $requested : $plugin['legacy_versions'][0],
@@ -393,7 +393,7 @@ function service_mcp_handle($message, $headers, $auth)
             ], 400);
         }
 
-        $header = isset($headers['mcp-protocol-version']) ? $headers['mcp-protocol-version'] : null;
+        $header = $headers['mcp-protocol-version'] ?? null;
         if ($header !== $version) {
             return service_mcp_error($id, -32020, 'Header mismatch: MCP-Protocol-Version header value does not match body value', null, 400);
         }
@@ -405,13 +405,13 @@ function service_mcp_handle($message, $headers, $auth)
             ];
         }
 
-        $header = isset($headers['mcp-method']) ? $headers['mcp-method'] : null;
+        $header = $headers['mcp-method'] ?? null;
         if ($header !== $method) {
             return service_mcp_error($id, -32020, 'Header mismatch: Mcp-Method header value does not match body value', null, 400);
         }
 
         if ($method === 'tools/call') {
-            $header = service_mcp_header_value(isset($headers['mcp-name']) ? $headers['mcp-name'] : null);
+            $header = service_mcp_header_value($headers['mcp-name'] ?? null);
             if ($header === null || !isset($params['name']) || $header !== $params['name']) {
                 return service_mcp_error($id, -32020, 'Header mismatch: Mcp-Name header value does not match body value', null, 400);
             }
@@ -425,7 +425,7 @@ function service_mcp_handle($message, $headers, $auth)
     }
 
     // 以前の版（版のヘッダーが無ければ 2025-03-26 とみなす）
-    $version = isset($headers['mcp-protocol-version']) ? $headers['mcp-protocol-version'] : '2025-03-26';
+    $version = $headers['mcp-protocol-version'] ?? '2025-03-26';
     if (!in_array($version, $plugin['legacy_versions'], true)) {
         return service_mcp_error($id, -32600, 'Unsupported protocol version', [
             'supported' => $supported,
@@ -1318,7 +1318,7 @@ function service_mcp_tool_get_entry($arguments, $auth)
             'id'    => intval($field['id']),
             'name'  => $field['name'],
             'kind'  => $field['kind'],
-            'value' => isset($entry['field_sets'][$field['id']]) ? $entry['field_sets'][$field['id']] : null,
+            'value' => $entry['field_sets'][$field['id']] ?? null,
         ];
     }
 
@@ -1497,7 +1497,7 @@ function service_mcp_tool_list_fields($arguments, $auth)
             'id'          => intval($field['id']),
             'name'        => $field['name'],
             'kind'        => $field['kind'],
-            'kind_name'   => isset($GLOBALS['config']['option']['field']['kind'][$field['kind']]) ? $GLOBALS['config']['option']['field']['kind'][$field['kind']] : $field['kind'],
+            'kind_name'   => $GLOBALS['config']['option']['field']['kind'][$field['kind']] ?? $field['kind'],
             'required'    => $field['validation'] === 'required',
             'choices'     => $choices,
             'initial'     => $field['initial'],
@@ -1773,15 +1773,15 @@ function service_mcp_tool_get_site($arguments, $auth)
     foreach ($GLOBALS['plugin']['mcp']['site_settings'] as $key) {
         $settings[] = [
             'id'    => $key,
-            'name'  => isset($names[$key]) ? $names[$key] : $key,
-            'value' => isset($GLOBALS['setting'][$key]) ? $GLOBALS['setting'][$key] : null,
+            'name'  => $names[$key] ?? $key,
+            'value' => $GLOBALS['setting'][$key] ?? null,
         ];
     }
 
     return service_mcp_output([
         'site' => [
-            'title'       => isset($GLOBALS['setting']['title']) ? $GLOBALS['setting']['title'] : null,
-            'description' => isset($GLOBALS['setting']['description']) ? $GLOBALS['setting']['description'] : null,
+            'title'       => $GLOBALS['setting']['title'] ?? null,
+            'description' => $GLOBALS['setting']['description'] ?? null,
             'url'         => $GLOBALS['config']['http_url'] . '/',
             'settings'    => $settings,
         ],
@@ -2076,7 +2076,7 @@ function service_mcp_draft_entry($type, $arguments, $entry)
         if ($entry === null) {
             $data['field_sets'][$field['id']] = $field['initial'] === null ? '' : $field['initial'];
         } else {
-            $data['field_sets'][$field['id']] = isset($entry['field_sets'][$field['id']]) ? $entry['field_sets'][$field['id']] : '';
+            $data['field_sets'][$field['id']] = $entry['field_sets'][$field['id']] ?? '';
         }
     }
 
@@ -2392,7 +2392,7 @@ function service_mcp_tool_create_draft($arguments, $auth)
         'field_sets'     => $data['field_sets'],
         'category_sets'  => $data['category_sets'],
         'attribute_sets' => $data['attribute_sets'],
-        'tag_sets'       => isset($data['tag_sets']) ? $data['tag_sets'] : null,
+        'tag_sets'       => $data['tag_sets'] ?? null,
         'files'          => $data['files'],
         'picture_files'  => $data['picture_files'],
     ]);
@@ -2494,7 +2494,7 @@ function service_mcp_tool_update_draft($arguments, $auth)
         'field_sets'     => $data['field_sets'],
         'category_sets'  => $data['category_sets'],
         'attribute_sets' => $data['attribute_sets'],
-        'tag_sets'       => isset($data['tag_sets']) ? $data['tag_sets'] : null,
+        'tag_sets'       => $data['tag_sets'] ?? null,
         'files'          => $data['files'],
         'picture_files'  => $data['picture_files'],
     ]);
