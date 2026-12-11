@@ -2125,7 +2125,7 @@ function service_mcp_draft_entry($type, $arguments, $entry)
         return [null, implode("\n", $warnings)];
     }
 
-    // 画像・ファイル（メディアから複製する。set_file_entries() に渡す形にする）
+    // 画像・ファイル（メディアから複製する。service_entry_file_set() に渡す形にする）
     list($files, $picture_files, $error) = service_mcp_draft_files($type, $arguments, $entry, $fields, $field_uploads);
     if ($error !== null) {
         return [null, $error];
@@ -2139,7 +2139,7 @@ function service_mcp_draft_entry($type, $arguments, $entry)
 /**
  * 下書きの画像・ファイルを組み立て
  *
- * メディアのファイルを複製して使う（put_file_entries() の temp に、メディアの場所を渡す）。新しいファイルは受け取らない
+ * メディアのファイルを複製して使う（service_entry_file_put() の temp に、メディアの場所を渡す）。新しいファイルは受け取らない
  *
  * @param array      $type
  * @param array      $arguments
@@ -2213,7 +2213,7 @@ function service_mcp_draft_files($type, $arguments, $entry, $fields, $field_uplo
                 }
                 $files['pictures'][] = $file;
 
-                // 保存するときの名前（set_file_entries() と同じ作り方）
+                // 保存するときの名前（service_entry_file_set() と同じ作り方）
                 preg_match('/(.*)\.(.*)$/', $file['name'], $matches);
                 $filename = rawurlencode($matches[1]) . '.' . $matches[2];
             }

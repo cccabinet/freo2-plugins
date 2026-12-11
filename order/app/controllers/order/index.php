@@ -2,12 +2,6 @@
 
 import('app/services/recaptcha.php');
 
-/*
-unset($_SESSION['cart']);
-unset($_SESSION['item']);
-exit('OK');
-*/
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ワンタイムトークン
     if (!token('check')) {
