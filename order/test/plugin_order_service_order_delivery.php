@@ -229,6 +229,51 @@ $inserted_id = intval($order_deliveries[0]['id']);
 
     // 結果（配送しない注文は0円）
     test_equals('delivery cost (no delivery)', service_order_delivery_cost(null, 3000, 3), 0);
+    test_equals('delivery cost (no delivery, empty array)', service_order_delivery_cost([], 3000, 3), 0);
+}
+
+// 送料の計算テスト（都道府県ごとの上乗せ）
+{
+    // データ（注文ごとに500円、5000円以上で無料。北海道（01）は800円、沖縄県（47）は1200円を上乗せ）
+    $test_order_delivery = [
+        'calculate'  => 'order',
+        'cost'       => 500,
+        'surcharge'  => '{"01":800,"47":1200}',
+        'threshold'  => 5000,
+        'discounted' => 0,
+    ];
+
+    // 結果（注文ごとなら、上乗せも1回分）
+    test_equals('delivery cost surcharge (order)', service_order_delivery_cost($test_order_delivery, 3000, 3, '01'), 1300);
+
+    // 結果（上乗せの無い都道府県・都道府県を渡さないときは、上乗せしない）
+    test_equals('delivery cost surcharge (other prefecture)', service_order_delivery_cost($test_order_delivery, 3000, 3, '27'), 500);
+    test_equals('delivery cost surcharge (no prefecture)', service_order_delivery_cost($test_order_delivery, 3000, 3), 500);
+
+    // 結果（値引きしても、上乗せは残る）
+    test_equals('delivery cost surcharge (threshold)', service_order_delivery_cost($test_order_delivery, 5000, 3, '47'), 1200);
+
+    // 結果（商品の数ごとなら、上乗せにも数を掛ける）
+    $test_order_delivery['calculate'] = 'product';
+
+    test_equals('delivery cost surcharge (product)', service_order_delivery_cost($test_order_delivery, 3000, 3, '01'), 3900);
+    test_equals('delivery cost surcharge (product threshold)', service_order_delivery_cost($test_order_delivery, 6000, 3, '01'), 2400);
+
+    // 結果（上乗せが空・書式が不正なら、上乗せしない）
+    $test_order_delivery['surcharge'] = null;
+
+    test_equals('delivery cost surcharge (null)', service_order_delivery_cost($test_order_delivery, 3000, 3, '01'), 1500);
+
+    $test_order_delivery['surcharge'] = '01=800';
+
+    test_equals('delivery cost surcharge (invalid)', service_order_delivery_cost($test_order_delivery, 3000, 3, '01'), 1500);
+
+    // 結果（'10' 以上のJISコードでも上乗せする。JSONを配列に戻すと整数のキーになる）
+    $test_order_delivery['calculate'] = 'order';
+    $test_order_delivery['surcharge'] = '{"13":200}';
+
+    test_equals('delivery cost surcharge (13)', service_order_delivery_cost($test_order_delivery, 3000, 3, '13'), 700);
+    test_equals('delivery cost surcharge (1)', service_order_delivery_cost($test_order_delivery, 3000, 3, '1'), 500);
 }
 
 // トランザクションを終了

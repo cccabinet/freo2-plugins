@@ -40,11 +40,16 @@
                     </div>
                     <div class="form-group mb-2">
                         <label class="fw-bold">郵便番号 <span class="badge bg-danger"><?php h($GLOBALS['string']['text_required']) ?></span></label>
-                        <input type="text" name="zipcode" value="<?php t($_view['order_address']['zipcode']) ?>" class="form-control" style="width: 200px;">
+                        <input type="text" name="zipcode" inputmode="numeric" value="<?php t($_view['order_address']['zipcode']) ?>" class="form-control" style="width: 200px;">
                     </div>
                     <div class="form-group mb-2">
                         <label class="fw-bold">都道府県 <span class="badge bg-danger"><?php h($GLOBALS['string']['text_required']) ?></span></label>
-                        <input type="text" name="prefecture" value="<?php t($_view['order_address']['prefecture']) ?>" class="form-control" style="width: 200px;">
+                        <select name="prefecture" class="form-select" style="width: 200px;">
+                            <option value=""></option>
+                            <?php foreach ($GLOBALS['plugin']['order']['option']['order_address']['prefecture'] as $key => $value) : ?>
+                            <option value="<?php t($key) ?>"<?php (string)$key === (string)$_view['order_address']['prefecture'] ? e(' selected="selected"') : '' ?>><?php t($value) ?></option>
+                            <?php endforeach ?>
+                        </select>
                     </div>
                     <div class="form-group mb-2">
                         <label class="fw-bold">住所 1 <span class="badge bg-danger"><?php h($GLOBALS['string']['text_required']) ?></span></label>
@@ -56,7 +61,7 @@
                     </div>
                     <div class="form-group mb-2">
                         <label class="fw-bold">電話番号 <span class="badge bg-danger"><?php h($GLOBALS['string']['text_required']) ?></span></label>
-                        <input type="text" name="telephone" value="<?php t($_view['order_address']['telephone']) ?>" class="form-control" style="width: 200px;">
+                        <input type="tel" name="telephone" value="<?php t($_view['order_address']['telephone']) ?>" class="form-control" style="width: 200px;">
                     </div>
                     <div class="form-group mt-4">
                         <button type="submit" class="btn btn-primary px-4">登録</button>

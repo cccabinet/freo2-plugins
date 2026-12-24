@@ -103,7 +103,7 @@ $data_order_record = [
     'kana_01'       => 'テスト',
     'kana_02'       => 'タロウ',
     'zipcode'       => '100-0001',
-    'prefecture'    => '東京都',
+    'prefecture'    => '13',
     'address_01'    => '千代田区千代田1-1',
     'address_02'    => '',
     'telephone'     => '0312345678',
@@ -674,32 +674,34 @@ $inserted_id = intval($order_records[0]['id']);
     test_equals('validate required order_record zipcode', count($warnings), 1);
 }
 
-// 郵便番号の長さ（境界値）テスト
+// 郵便番号の形式テスト
 {
-    // データ（ハイフンを含めて8文字ちょうどのため警告は出ない）
-    $test_order_record = $data_order_record;
-    $test_order_record['zipcode'] = str_repeat('1', 8);
+    // データ（ハイフンの有無・全角・ダッシュの類・空白は、「123-4567」にそろえる）
+    foreach ([['1000001', '100-0001'], ['100-0001', '100-0001'], ['１００－０００１', '100-0001'], ['100ー0001', '100-0001'], [' 100 0001 ', '100-0001']] as $value) {
+        $test_order_record = $data_order_record;
+        $test_order_record['zipcode'] = $value[0];
 
-    // 確認
-    $test_order_record = model('normalize_order_records', $test_order_record);
-    $warnings          = model('validate_order_records', $test_order_record);
+        // 確認
+        $test_order_record = model('normalize_order_records', $test_order_record);
+        $warnings          = model('validate_order_records', $test_order_record);
 
-    // 結果
-    test_equals('validate max_length order_record zipcode (boundary)', count($warnings), 0);
-}
+        // 結果
+        test_equals('normalize order_record zipcode (' . $value[0] . ')', $test_order_record['zipcode'], $value[1]);
+        test_equals('validate order_record zipcode (' . $value[0] . ')', count($warnings), 0);
+    }
 
-// 郵便番号の長さテスト
-{
-    // データ
-    $test_order_record = $data_order_record;
-    $test_order_record['zipcode'] = str_repeat('1', 9);
+    // データ（7桁でない・数字でない）
+    foreach (['100001', '10000011', '1000-001', 'test', '100-00a1'] as $value) {
+        $test_order_record = $data_order_record;
+        $test_order_record['zipcode'] = $value;
 
-    // 確認
-    $test_order_record = model('normalize_order_records', $test_order_record);
-    $warnings          = model('validate_order_records', $test_order_record);
+        // 確認
+        $test_order_record = model('normalize_order_records', $test_order_record);
+        $warnings          = model('validate_order_records', $test_order_record);
 
-    // 結果
-    test_equals('validate max_length order_record zipcode', count($warnings), 1);
+        // 結果
+        test_equals('validate format order_record zipcode (' . $value . ')', count($warnings), 1);
+    }
 }
 
 // 都道府県の必須テスト
@@ -714,6 +716,49 @@ $inserted_id = intval($order_records[0]['id']);
 
     // 結果
     test_equals('validate required order_record prefecture', count($warnings), 1);
+}
+
+// 都道府県の選択肢テスト
+{
+    // データ（JISコードではなく名前）
+    $test_order_record = $data_order_record;
+    $test_order_record['prefecture'] = '東京都';
+
+    // 確認
+    $test_order_record = model('normalize_order_records', $test_order_record);
+    $warnings          = model('validate_order_records', $test_order_record);
+
+    // 結果
+    test_equals('validate list order_record prefecture', count($warnings), 1);
+    test_equals('validate list order_record prefecture message', $warnings['prefecture'] ?? '', '都道府県の値が不正です。');
+
+    // データ（範囲外のJISコード）
+    $test_order_record = $data_order_record;
+    $test_order_record['prefecture'] = '48';
+
+    // 確認
+    $test_order_record = model('normalize_order_records', $test_order_record);
+    $warnings          = model('validate_order_records', $test_order_record);
+
+    // 結果
+    test_equals('validate list order_record prefecture (48)', count($warnings), 1);
+
+    // 結果（キーはJISコードで、47都道府県がそろっていること）
+    $prefectures = $GLOBALS['plugin']['order']['option']['order_record']['prefecture'];
+
+    test_equals('option order_record prefecture count', count($prefectures), 47);
+    test_equals('option order_record prefecture 01', $prefectures['01'], '北海道');
+    test_equals('option order_record prefecture 13', $prefectures['13'], '東京都');
+    test_equals('option order_record prefecture 47', $prefectures['47'], '沖縄県');
+
+    // 結果（地方に、47都道府県が1回ずつ入っていること）
+    $region_prefectures = array_merge(...array_values(array_column($GLOBALS['plugin']['order']['region'], 'prefecture')));
+    sort($region_prefectures);
+
+    $option_prefectures = array_map('strval', array_keys($prefectures));
+    sort($option_prefectures);
+
+    test_equals('region covers all prefectures', $region_prefectures, $option_prefectures);
 }
 
 // 住所 1の必須テスト
@@ -786,32 +831,34 @@ $inserted_id = intval($order_records[0]['id']);
     test_equals('validate required order_record telephone', count($warnings), 1);
 }
 
-// 電話番号の長さ（境界値）テスト
+// 電話番号の形式テスト
 {
-    // データ（ハイフン無しの11桁ちょうどのため警告は出ない）
-    $test_order_record = $data_order_record;
-    $test_order_record['telephone'] = str_repeat('1', 11);
+    // データ（0で始まる10桁か11桁。ハイフンの位置は入力のまま、全角・ダッシュの類・空白はハイフンにする）
+    foreach ([['0312345678', '0312345678'], ['03-1234-5678', '03-1234-5678'], ['09012345678', '09012345678'], ['090-1234-5678', '090-1234-5678'], ['0120-123-456', '0120-123-456'], ['０９０－１２３４－５６７８', '090-1234-5678'], ['090ー1234ー5678', '090-1234-5678'], ['090 1234 5678', '090-1234-5678']] as $value) {
+        $test_order_record = $data_order_record;
+        $test_order_record['telephone'] = $value[0];
 
-    // 確認
-    $test_order_record = model('normalize_order_records', $test_order_record);
-    $warnings          = model('validate_order_records', $test_order_record);
+        // 確認
+        $test_order_record = model('normalize_order_records', $test_order_record);
+        $warnings          = model('validate_order_records', $test_order_record);
 
-    // 結果
-    test_equals('validate max_length order_record telephone (boundary)', count($warnings), 0);
-}
+        // 結果
+        test_equals('normalize order_record telephone (' . $value[0] . ')', $test_order_record['telephone'], $value[1]);
+        test_equals('validate order_record telephone (' . $value[0] . ')', count($warnings), 0);
+    }
 
-// 電話番号の長さテスト
-{
-    // データ（ハイフンを入れると12文字になり、上限を超える）
-    $test_order_record = $data_order_record;
-    $test_order_record['telephone'] = '03-1234-5678';
+    // データ（数字でない・0で始まらない・9桁・12桁・ハイフンが続く・ハイフンで終わる・括弧）
+    foreach (['test', '1234567890', '031234567', '090123456789', '03--1234-5678', '03-1234-5678-', '03(1234)5678'] as $value) {
+        $test_order_record = $data_order_record;
+        $test_order_record['telephone'] = $value;
 
-    // 確認
-    $test_order_record = model('normalize_order_records', $test_order_record);
-    $warnings          = model('validate_order_records', $test_order_record);
+        // 確認
+        $test_order_record = model('normalize_order_records', $test_order_record);
+        $warnings          = model('validate_order_records', $test_order_record);
 
-    // 結果
-    test_equals('validate max_length order_record telephone', count($warnings), 1);
+        // 結果
+        test_equals('validate format order_record telephone (' . $value . ')', count($warnings), 1);
+    }
 }
 
 // お問い合わせ内容の長さ（境界値）テスト

@@ -13,7 +13,7 @@ $(document).ready(function() {
         $('input[name=kana_01]').val(option.data('kana_01'));
         $('input[name=kana_02]').val(option.data('kana_02'));
         $('input[name=zipcode]').val(option.data('zipcode'));
-        $('input[name=prefecture]').val(option.data('prefecture'));
+        $('select[name=prefecture]').val(option.attr('data-prefecture')); // data() だと '13' が数値になるので、文字列のまま読む
         $('input[name=address_01]').val(option.data('address_01'));
         $('input[name=address_02]').val(option.data('address_02'));
         $('input[name=telephone]').val(option.data('telephone'));

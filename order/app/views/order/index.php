@@ -82,7 +82,7 @@
                         data-address_01="<?php t($order_address['address_01']) ?>"
                         data-address_02="<?php t($order_address['address_02']) ?>"
                         data-telephone="<?php t($order_address['telephone']) ?>"
-                    ><?php t($order_address['name_01'] . ' ' . $order_address['name_02'] . '（' . $order_address['prefecture'] . $order_address['address_01'] . '）') ?></option>
+                    ><?php t($order_address['name_01'] . ' ' . $order_address['name_02'] . '（' . plugin_order_prefecture($order_address['prefecture']) . $order_address['address_01'] . '）') ?></option>
                     <?php endforeach ?>
                 </select>
             </div>
@@ -105,11 +105,16 @@
             </div>
             <div class="form-group mb-2">
                 <label>郵便番号</label>
-                <input type="text" name="zipcode" value="<?php t($_view['order_record']['zipcode']) ?>" class="form-control">
+                <input type="text" name="zipcode" inputmode="numeric" value="<?php t($_view['order_record']['zipcode']) ?>" class="form-control">
             </div>
             <div class="form-group mb-2">
                 <label>都道府県</label>
-                <input type="text" name="prefecture" value="<?php t($_view['order_record']['prefecture']) ?>" class="form-control">
+                <select name="prefecture" class="form-select" style="width: 200px;">
+                    <option value=""></option>
+                    <?php foreach ($GLOBALS['plugin']['order']['option']['order_record']['prefecture'] as $key => $value) : ?>
+                    <option value="<?php t($key) ?>"<?php (string)$key === (string)$_view['order_record']['prefecture'] ? e(' selected="selected"') : '' ?>><?php t($value) ?></option>
+                    <?php endforeach ?>
+                </select>
             </div>
             <div class="form-group mb-2">
                 <label>住所 1</label>
@@ -121,7 +126,7 @@
             </div>
             <div class="form-group mb-2">
                 <label>電話番号</label>
-                <input type="text" name="telephone" value="<?php t($_view['order_record']['telephone']) ?>" class="form-control">
+                <input type="tel" name="telephone" value="<?php t($_view['order_record']['telephone']) ?>" class="form-control">
             </div>
             <?php endif ?>
             <div class="form-group mb-2">

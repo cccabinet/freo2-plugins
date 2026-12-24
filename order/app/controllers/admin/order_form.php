@@ -1,5 +1,7 @@
 <?php
 
+import('plugins/order/app/services/order_record.php');
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ワンタイムトークン
     if (!token('check')) {
@@ -52,36 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // 商品を整理（新規登録のときのみ）
             if (empty($post['order_record']['id'])) {
-                $order_record_items = [];
-                if (!empty($_POST['spec_id']) && is_array($_POST['spec_id'])) {
-                    foreach ($_POST['spec_id'] as $key => $spec_id) {
-                        if (empty($spec_id)) {
-                            continue;
-                        }
-
-                        if ($spec_id === '__custom__') {
-                            // 直接入力
-                            $name = trim($_POST['item_name'][$key] ?? '');
-                            if ($name === '') {
-                                continue;
-                            }
-
-                            $order_record_items[] = [
-                                'order_spec_id' => null,
-                                'name'          => $name,
-                                'selling_price' => max(0, intval($_POST['item_price'][$key] ?? 0)),
-                                'quantity'      => max(1, intval($_POST['quantity'][$key] ?? 1)),
-                            ];
-                            continue;
-                        }
-
-                        $order_record_items[] = [
-                            'order_spec_id' => $spec_id,
-                            'quantity'      => max(1, intval($_POST['quantity'][$key] ?? 1)),
-                        ];
-                    }
-                }
-                $_SESSION['post']['order_record_items'] = $order_record_items;
+                $_SESSION['post']['order_record_items'] = service_order_record_form_items($_POST['spec_id'] ?? [], $_POST['item_name'] ?? [], $_POST['item_price'] ?? [], $_POST['quantity'] ?? []);
             }
 
             // フォワード
@@ -196,31 +169,9 @@ if (!empty($_GET['id'])) {
 }
 
 // ダウンロード案内を取得（ダウンロード販売の場合のみ）
-$_view['order_downloads'] = [];
-if (!empty($_GET['id']) && ($_view['order_record']['provide'] ?? null) === 'download' && !empty($_view['order_record_items'])) {
-    $order_products = model('select_order_products', [
-        'where' => 'spec_id IN(' . implode(',', array_map('db_escape', array_column($_view['order_record_items'], 'spec_id'))) . ')',
-    ], [
-        'associate' => true,
-    ]);
-    foreach ($order_products as $order_product) {
-        if (!empty($order_product['order_stock_download'])) {
-            $_view['order_downloads'][] = [
-                'stock_name' => $order_product['order_stock_name'],
-                'download'   => $order_product['order_stock_download'],
-            ];
-        }
-    }
-}
-
-// ダウンロード案内をテキストにまとめる
 $_view['order_download_text'] = '';
-if (!empty($_view['order_downloads'])) {
-    $texts = [];
-    foreach ($_view['order_downloads'] as $order_download) {
-        $texts[] = '【' . $order_download['stock_name'] . '】' . "\n" . $order_download['download'];
-    }
-    $_view['order_download_text'] = implode("\n\n", $texts);
+if (!empty($_GET['id']) && ($_view['order_record']['provide'] ?? null) === 'download') {
+    $_view['order_download_text'] = service_order_record_download_text($_GET['id']);
 }
 
 // タイトル

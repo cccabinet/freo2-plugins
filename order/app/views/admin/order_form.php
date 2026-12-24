@@ -67,11 +67,29 @@
         <div class="card shadow-sm mb-3">
             <div class="card-header heading">ダウンロード案内</div>
             <div class="card-body">
+                <?php if (isset($_GET['ok']) && $_GET['ok'] === 'download') : ?>
+                <div class="alert alert-success">
+                    <svg class="bi flex-shrink-0 me-2" width="24" height="24"><use xlink:href="#symbol-exclamation-triangle-fill"/></svg>
+                    ダウンロード案内を送信しました。
+                </div>
+                <?php endif ?>
                 <?php if ($_view['order_download_text'] === '') : ?>
                 <p>ダウンロード案内が登録されていません。</p>
                 <?php else : ?>
-                <p>ダウンロード案内は以下のとおりです。（メール本文に貼り付けるなどしてご利用ください。）</p>
+                <p>ダウンロード案内は以下のとおりです。入金を確認したら「ダウンロード案内を送信」を押してください。注文のメールアドレスに送り、状況を「<?php h($GLOBALS['plugin']['order']['option']['order_record']['status']['provided']) ?>」にします。</p>
                 <pre class="bg-light border rounded p-3 my-2"><?php t($_view['order_download_text']) ?></pre>
+                <?php if (empty($_view['order_record']['email'])) : ?>
+                <p class="mb-0">メールアドレスが登録されていないため、送信できません。</p>
+                <?php else : ?>
+                <form action="<?php t(MAIN_FILE) ?>/admin/order_download" method="post" class="download" data-confirm="<?php t($_view['order_record']['email']) ?> にダウンロード案内を送信します。よろしいですか？">
+                    <input type="hidden" name="_token" value="<?php t($_view['token']) ?>" class="token">
+                    <input type="hidden" name="id" value="<?php t($_view['order_record']['id']) ?>">
+                    <?php if ($_view['order_record']['status'] === 'provided') : ?>
+                    <p class="small text-muted mb-2">状況が「<?php h($GLOBALS['plugin']['order']['option']['order_record']['status']['provided']) ?>」です。送信済みの場合は、同じ内容をもう一度送ります。</p>
+                    <?php endif ?>
+                    <button type="submit" class="btn btn-primary px-4">ダウンロード案内を送信</button>
+                </form>
+                <?php endif ?>
                 <?php endif ?>
             </div>
         </div>
@@ -120,6 +138,14 @@
                             </div>
                             <?php endif ?>
                             <div class="form-group mb-2">
+                                <label class="fw-bold">状況 <span class="badge bg-danger">必須</span></label>
+                                <select name="status" class="form-select" style="width: 200px;">
+                                    <?php foreach ($GLOBALS['plugin']['order']['option']['order_record']['status'] as $key => $value) : ?>
+                                    <option value="<?php t($key) ?>"<?php $key == $_view['order_record']['status'] ? e(' selected="selected"') : '' ?>><?php t($value) ?></option>
+                                    <?php endforeach ?>
+                                </select>
+                            </div>
+                            <div class="form-group mb-2">
                                 <label class="fw-bold">提供方法 <span class="badge bg-danger">必須</span></label>
                                 <select name="provide" class="form-select" style="width: 200px;">
                                     <option value=""></option>
@@ -129,15 +155,7 @@
                                 </select>
                             </div>
                             <div class="form-group mb-2">
-                                <label class="fw-bold">状況 <span class="badge bg-danger">必須</span></label>
-                                <select name="status" class="form-select" style="width: 200px;">
-                                    <?php foreach ($GLOBALS['plugin']['order']['option']['order_record']['status'] as $key => $value) : ?>
-                                    <option value="<?php t($key) ?>"<?php $key == $_view['order_record']['status'] ? e(' selected="selected"') : '' ?>><?php t($value) ?></option>
-                                    <?php endforeach ?>
-                                </select>
-                            </div>
-                            <div class="form-group mb-2">
-                                <label class="fw-bold">支払方法</label>
+                                <label class="fw-bold">支払方法 <span class="badge bg-danger">必須</span></label>
                                 <select name="payment_id" class="form-select" style="width: 200px;">
                                     <option value=""></option>
                                     <?php foreach ($_view['order_payments'] as $order_payment) : ?>
@@ -146,11 +164,11 @@
                                 </select>
                             </div>
                             <div class="form-group mb-2">
-                                <label class="fw-bold">手数料</label>
+                                <label class="fw-bold">手数料 <span class="badge bg-danger">必須</span></label>
                                 <input type="text" name="payment_fee" size="30" value="<?php t($_view['order_record']['payment_fee']) ?>" class="form-control" style="width: 200px;">
                             </div>
                             <div class="form-group mb-2 for-delivery">
-                                <label class="fw-bold">配送方法</label>
+                                <label class="fw-bold">配送方法 <span class="badge bg-danger">必須</span></label>
                                 <select name="delivery_id" class="form-select" style="width: 200px;">
                                     <option value=""></option>
                                     <?php foreach ($_view['order_deliveries'] as $order_delivery) : ?>
@@ -159,11 +177,15 @@
                                 </select>
                             </div>
                             <div class="form-group mb-2 for-delivery">
-                                <label class="fw-bold">送料</label>
-                                <input type="text" name="delivery_cost" size="30" value="<?php t($_view['order_record']['delivery_cost']) ?>" class="form-control" style="width: 200px;">
+                                <label class="fw-bold">送料 <span class="badge bg-danger">必須</span> <span class="badge text-light bg-secondary" data-toggle="tooltip" title="「送料を計算」で、商品・配送方法・都道府県から公開側の注文と同じ計算で入れる。入れた後に手で直してもよい。">？</span></label>
+                                <div class="d-flex align-items-center flex-wrap gap-2">
+                                    <input type="text" name="delivery_cost" size="30" value="<?php t($_view['order_record']['delivery_cost']) ?>" class="form-control" style="width: 200px;">
+                                    <button type="button" id="order_delivery_cost_calculate" class="btn btn-secondary btn-sm" data-url="<?php t(MAIN_FILE) ?>/admin/order_cost">送料を計算</button>
+                                    <span id="order_delivery_cost_result" class="small text-muted"></span>
+                                </div>
                             </div>
                             <div class="form-group mb-2">
-                                <label class="fw-bold">値引き額</label>
+                                <label class="fw-bold">値引き額 <span class="badge bg-danger">必須</span></label>
                                 <input type="text" name="discount" size="30" value="<?php t($_view['order_record']['discount']) ?>" class="form-control" style="width: 200px;">
                             </div>
                             <div class="form-group mb-2 for-delivery">
@@ -175,11 +197,11 @@
                                 <input type="text" name="email" size="30" value="<?php t($_view['order_record']['email']) ?>" class="form-control">
                             </div>
                             <div class="form-group mb-2 for-delivery">
-                                <label class="fw-bold">名前 姓</label>
+                                <label class="fw-bold">名前 姓 <span class="badge bg-danger">必須</span></label>
                                 <input type="text" name="name_01" size="30" value="<?php t($_view['order_record']['name_01']) ?>" class="form-control">
                             </div>
                             <div class="form-group mb-2 for-delivery">
-                                <label class="fw-bold">名前 名</label>
+                                <label class="fw-bold">名前 名 <span class="badge bg-danger">必須</span></label>
                                 <input type="text" name="name_02" size="30" value="<?php t($_view['order_record']['name_02']) ?>" class="form-control">
                             </div>
                             <div class="form-group mb-2 for-delivery">
@@ -191,15 +213,20 @@
                                 <input type="text" name="kana_02" size="30" value="<?php t($_view['order_record']['kana_02']) ?>" class="form-control">
                             </div>
                             <div class="form-group mb-2 for-delivery">
-                                <label class="fw-bold">郵便番号</label>
-                                <input type="text" name="zipcode" size="30" value="<?php t($_view['order_record']['zipcode']) ?>" class="form-control" style="width: 200px;">
+                                <label class="fw-bold">郵便番号 <span class="badge bg-danger">必須</span></label>
+                                <input type="text" name="zipcode" inputmode="numeric" size="30" value="<?php t($_view['order_record']['zipcode']) ?>" class="form-control" style="width: 200px;">
                             </div>
                             <div class="form-group mb-2 for-delivery">
-                                <label class="fw-bold">都道府県</label>
-                                <input type="text" name="prefecture" size="30" value="<?php t($_view['order_record']['prefecture']) ?>" class="form-control" style="width: 200px;">
+                                <label class="fw-bold">都道府県 <span class="badge bg-danger">必須</span></label>
+                                <select name="prefecture" class="form-select" style="width: 200px;">
+                                    <option value=""></option>
+                                    <?php foreach ($GLOBALS['plugin']['order']['option']['order_record']['prefecture'] as $key => $value) : ?>
+                                    <option value="<?php t($key) ?>"<?php (string)$key === (string)$_view['order_record']['prefecture'] ? e(' selected="selected"') : '' ?>><?php t($value) ?></option>
+                                    <?php endforeach ?>
+                                </select>
                             </div>
                             <div class="form-group mb-2 for-delivery">
-                                <label class="fw-bold">住所 1</label>
+                                <label class="fw-bold">住所 1 <span class="badge bg-danger">必須</span></label>
                                 <input type="text" name="address_01" size="30" value="<?php t($_view['order_record']['address_01']) ?>" class="form-control">
                             </div>
                             <div class="form-group mb-2 for-delivery">
@@ -207,8 +234,8 @@
                                 <input type="text" name="address_02" size="30" value="<?php t($_view['order_record']['address_02']) ?>" class="form-control">
                             </div>
                             <div class="form-group mb-2 for-delivery">
-                                <label class="fw-bold">電話番号</label>
-                                <input type="text" name="telephone" size="30" value="<?php t($_view['order_record']['telephone']) ?>" class="form-control" style="width: 200px;">
+                                <label class="fw-bold">電話番号 <span class="badge bg-danger">必須</span></label>
+                                <input type="tel" name="telephone" size="30" value="<?php t($_view['order_record']['telephone']) ?>" class="form-control" style="width: 200px;">
                             </div>
                             <div class="form-group mb-2 for-not_direct">
                                 <label class="fw-bold">お問い合わせ内容</label>

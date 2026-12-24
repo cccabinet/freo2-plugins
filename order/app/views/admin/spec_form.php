@@ -98,7 +98,16 @@
                     </div>
                 </form>
 
-                <?php if (!empty($_GET['id'])) : ?>
+                <?php if (!empty($_GET['id']) && $_view['ordered']) : ?>
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header">
+                        削除
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0" id="spec_ordered">この規格には注文があるため、削除できません。販売をやめるときは、無効にしてください。</p>
+                    </div>
+                </div>
+                <?php elseif (!empty($_GET['id'])) : ?>
                 <form action="<?php t(MAIN_FILE) ?>/admin/spec_delete?entry_id=<?php t($_GET['entry_id']) ?>" method="post" class="delete">
                     <input type="hidden" name="_token" value="<?php t($_view['token']) ?>" class="token">
                     <input type="hidden" name="id" value="<?php t($_view['order_spec']['id']) ?>">

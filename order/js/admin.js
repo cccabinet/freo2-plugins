@@ -51,6 +51,72 @@ $(document).ready(function() {
     });
 
     /*
+     * 送料（上乗せ） - 地方ごとにまとめて入力
+     */
+    $('.surcharge_region_fill').on('click', function() {
+        var region = $(this).closest('.surcharge_region');
+
+        region.find('.surcharge_value').val(region.find('.surcharge_region_value').val()).trigger('input');
+    });
+    $('.surcharge_region_value').on('keydown', function(e) {
+        // Enterでフォームを送信せず、まとめて入力する
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            $(this).closest('.surcharge_region').find('.surcharge_region_fill').trigger('click');
+        }
+    });
+
+    /*
+     * 注文 - ダウンロード案内の送信（送り先を示して確認する）
+     */
+    $('form.download').on('submit', function() {
+        if (window.confirm($(this).data('confirm'))) {
+            return true;
+        } else {
+            $(this).find(':submit').removeAttr('disabled');
+
+            return false;
+        }
+    });
+
+    /*
+     * 注文 - 送料を計算（入力中の内容を送り、公開側の注文と同じ計算をサーバーで行う）
+     */
+    $('#order_delivery_cost_calculate').on('click', function() {
+        var button = $(this);
+        var form   = button.closest('form');
+        var result = $('#order_delivery_cost_result');
+
+        button.prop('disabled', true);
+        result.text('');
+
+        $.ajax({
+            type: 'post',
+            url: button.data('url'),
+            data: form.serialize() + '&_type=json',
+            dataType: 'json'
+        }).done(function(response) {
+            if (response.status == 'OK') {
+                form.find('input[name=delivery_cost]').val(response.values.delivery_cost).trigger('input');
+                result.text('商品合計 ' + Number(response.values.subtotal).toLocaleString() + '円・' + response.values.quantity + '点で計算しました。');
+            } else {
+                var messages = [];
+                for (var key in response.messages) {
+                    messages.push(response.messages[key]);
+                }
+                if (typeof response.message === 'string') {
+                    messages.push(response.message);
+                }
+                window.alert(messages.join('\n'));
+            }
+        }).fail(function() {
+            window.alert('送料を計算できませんでした。');
+        }).always(function() {
+            button.prop('disabled', false);
+        });
+    });
+
+    /*
      * 商品行 - 直接入力
      */
     function toggleOrderRecordItemRow(row) {

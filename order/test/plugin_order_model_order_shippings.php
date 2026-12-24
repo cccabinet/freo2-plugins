@@ -75,7 +75,7 @@ $data_order_shipping = [
     'kana_01'       => 'テスト',
     'kana_02'       => 'タロウ',
     'zipcode'       => '100-0001',
-    'prefecture'    => '東京都',
+    'prefecture'    => '13',
     'address_01'    => '千代田区千代田1-1',
     'address_02'    => '',
     'telephone'     => '0312345678',
@@ -266,6 +266,20 @@ $inserted_id = intval($order_shippings[0]['id']);
     test_equals('validate empty order_shipping address', count($warnings), 0);
 }
 
+// 都道府県の選択肢テスト
+{
+    // データ（任意項目だが、入れるなら選択肢の値）
+    $test_order_shipping = $data_order_shipping;
+    $test_order_shipping['prefecture'] = '東京都';
+
+    // 確認
+    $test_order_shipping = model('normalize_order_shippings', $test_order_shipping);
+    $warnings            = model('validate_order_shippings', $test_order_shipping);
+
+    // 結果
+    test_equals('validate list order_shipping prefecture', count($warnings), 1);
+}
+
 // 送料の書式テスト
 {
     // データ
@@ -350,32 +364,34 @@ $inserted_id = intval($order_shippings[0]['id']);
     test_equals('validate katakana order_shipping kana_01', count($warnings), 1);
 }
 
-// 郵便番号の長さ（境界値）テスト
+// 郵便番号の形式テスト
 {
-    // データ（上限ちょうどのため警告は出ない）
-    $test_order_shipping = $data_order_shipping;
-    $test_order_shipping['zipcode'] = str_repeat('1', 8);
+    // データ（ハイフンの有無・全角・ダッシュの類・空白は、「123-4567」にそろえる）
+    foreach ([['1000001', '100-0001'], ['100-0001', '100-0001'], ['１００－０００１', '100-0001'], ['100ー0001', '100-0001'], [' 100 0001 ', '100-0001']] as $value) {
+        $test_order_shipping = $data_order_shipping;
+        $test_order_shipping['zipcode'] = $value[0];
 
-    // 確認
-    $test_order_shipping = model('normalize_order_shippings', $test_order_shipping);
-    $warnings            = model('validate_order_shippings', $test_order_shipping);
+        // 確認
+        $test_order_shipping = model('normalize_order_shippings', $test_order_shipping);
+        $warnings            = model('validate_order_shippings', $test_order_shipping);
 
-    // 結果
-    test_equals('validate max_length order_shipping zipcode (boundary)', count($warnings), 0);
-}
+        // 結果
+        test_equals('normalize order_shipping zipcode (' . $value[0] . ')', $test_order_shipping['zipcode'], $value[1]);
+        test_equals('validate order_shipping zipcode (' . $value[0] . ')', count($warnings), 0);
+    }
 
-// 郵便番号の長さテスト
-{
-    // データ
-    $test_order_shipping = $data_order_shipping;
-    $test_order_shipping['zipcode'] = str_repeat('1', 9);
+    // データ（7桁でない・数字でない）
+    foreach (['100001', '10000011', '1000-001', 'test', '100-00a1'] as $value) {
+        $test_order_shipping = $data_order_shipping;
+        $test_order_shipping['zipcode'] = $value;
 
-    // 確認
-    $test_order_shipping = model('normalize_order_shippings', $test_order_shipping);
-    $warnings            = model('validate_order_shippings', $test_order_shipping);
+        // 確認
+        $test_order_shipping = model('normalize_order_shippings', $test_order_shipping);
+        $warnings            = model('validate_order_shippings', $test_order_shipping);
 
-    // 結果
-    test_equals('validate max_length order_shipping zipcode', count($warnings), 1);
+        // 結果
+        test_equals('validate format order_shipping zipcode (' . $value . ')', count($warnings), 1);
+    }
 }
 
 // 住所の長さ（境界値）テスト
@@ -408,18 +424,34 @@ $inserted_id = intval($order_shippings[0]['id']);
     test_equals('validate max_length order_shipping address', count($warnings), 2);
 }
 
-// 電話番号の長さテスト
+// 電話番号の形式テスト
 {
-    // データ（ハイフンを入れると12文字になり、上限を超える）
-    $test_order_shipping = $data_order_shipping;
-    $test_order_shipping['telephone'] = '03-1234-5678';
+    // データ（0で始まる10桁か11桁。ハイフンの位置は入力のまま、全角・ダッシュの類・空白はハイフンにする）
+    foreach ([['0312345678', '0312345678'], ['03-1234-5678', '03-1234-5678'], ['09012345678', '09012345678'], ['090-1234-5678', '090-1234-5678'], ['0120-123-456', '0120-123-456'], ['０９０－１２３４－５６７８', '090-1234-5678'], ['090ー1234ー5678', '090-1234-5678'], ['090 1234 5678', '090-1234-5678']] as $value) {
+        $test_order_shipping = $data_order_shipping;
+        $test_order_shipping['telephone'] = $value[0];
 
-    // 確認
-    $test_order_shipping = model('normalize_order_shippings', $test_order_shipping);
-    $warnings            = model('validate_order_shippings', $test_order_shipping);
+        // 確認
+        $test_order_shipping = model('normalize_order_shippings', $test_order_shipping);
+        $warnings            = model('validate_order_shippings', $test_order_shipping);
 
-    // 結果
-    test_equals('validate max_length order_shipping telephone', count($warnings), 1);
+        // 結果
+        test_equals('normalize order_shipping telephone (' . $value[0] . ')', $test_order_shipping['telephone'], $value[1]);
+        test_equals('validate order_shipping telephone (' . $value[0] . ')', count($warnings), 0);
+    }
+
+    // データ（数字でない・0で始まらない・9桁・12桁・ハイフンが続く・ハイフンで終わる・括弧）
+    foreach (['test', '1234567890', '031234567', '090123456789', '03--1234-5678', '03-1234-5678-', '03(1234)5678'] as $value) {
+        $test_order_shipping = $data_order_shipping;
+        $test_order_shipping['telephone'] = $value;
+
+        // 確認
+        $test_order_shipping = model('normalize_order_shippings', $test_order_shipping);
+        $warnings            = model('validate_order_shippings', $test_order_shipping);
+
+        // 結果
+        test_equals('validate format order_shipping telephone (' . $value . ')', count($warnings), 1);
+    }
 }
 
 // 店舗用メモの長さテスト

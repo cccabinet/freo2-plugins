@@ -197,6 +197,16 @@
                     </div>
                 </form>
                 <?php endif ?>
+                <?php if ($_view['ordered']) : ?>
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header">
+                        削除
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0" id="catalog_ordered">この商品には注文があるため、削除できません。販売をやめるときは、非公開にしてください。</p>
+                    </div>
+                </div>
+                <?php else : ?>
                 <form action="<?php t(MAIN_FILE) ?>/admin/catalog_delete" method="post" class="delete">
                     <input type="hidden" name="_token" value="<?php t($_view['token']) ?>" class="token">
                     <input type="hidden" name="id" value="<?php t($_view['entry']['id']) ?>">
@@ -211,6 +221,7 @@
                         </div>
                     </div>
                 </form>
+                <?php endif ?>
                 <?php endif ?>
             <?php endif ?>
             </div>

@@ -83,6 +83,24 @@ $GLOBALS['menu_contents']['auth']['home'] = $menu_contents;
 //$GLOBALS['menu_contents']['auth']['home']['modify']['name'] .= '・' . $GLOBALS['plugin']['order']['setting_default']['heading_address'];
 
 /**
+ * 都道府県の名前
+ *
+ * 都道府県はJISコードで保存しているので、画面やメールに出すときに名前にする
+ *
+ * @param string|null $code
+ *
+ * @return string
+ */
+function plugin_order_prefecture($code)
+{
+    if ($code === null) {
+        return '';
+    }
+
+    return $GLOBALS['plugin']['order']['option']['order_record']['prefecture'][$code] ?? '';
+}
+
+/**
  * ダッシュボードのボックス（config.php の dashboard で指定。商品数は data から本体が出す）
  *
  * @return array

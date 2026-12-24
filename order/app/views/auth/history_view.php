@@ -33,7 +33,7 @@
                     <dt class="col-sm-3">お届け先</dt>
                     <dd class="col-sm-9">
                         <?php h($_view['order_record']['name_01'] . ' ' . $_view['order_record']['name_02']) ?><br>
-                        〒<?php h($_view['order_record']['zipcode']) ?> <?php h($_view['order_record']['prefecture'] . $_view['order_record']['address_01'] . ' ' . ($_view['order_record']['address_02'] ?? '')) ?><br>
+                        〒<?php h($_view['order_record']['zipcode']) ?> <?php h(plugin_order_prefecture($_view['order_record']['prefecture']) . $_view['order_record']['address_01'] . ' ' . ($_view['order_record']['address_02'] ?? '')) ?><br>
                         <?php h($_view['order_record']['telephone']) ?>
                     </dd>
                     <?php endif ?>

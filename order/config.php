@@ -207,6 +207,12 @@ $GLOBALS['plugin']['order']['setting_define'] = [
         'type'        => 'text',
         'required'    => false,
     ],
+    'mail_download_subject' => [
+        'name'        => 'メール件名 ダウンロード案内',
+        'explanation' => '管理画面の注文編集から、ダウンロード案内を送るときの件名です。',
+        'type'        => 'text',
+        'required'    => false,
+    ],
     'number_limit_history' => [
         'name'        => '注文履歴の表示件数',
         'explanation' => null,
@@ -259,6 +265,7 @@ $GLOBALS['plugin']['order']['setting_default'] = [
     'button_order_preview'     => '確認',
     'mail_order_subject'       => 'ご注文ありがとうございます',
     'mail_order_subject_admin' => 'ご注文がありました',
+    'mail_download_subject'    => 'ダウンロードのご案内',
     'number_limit_history'     => 10,
     'number_width_history'     => 5,
     'number_limit_admin_order' => 10,
@@ -267,6 +274,19 @@ $GLOBALS['plugin']['order']['setting_default'] = [
 
 /* 注文管理で、状況を指定していないときに表示しない状況（対応の済んだもの） */
 $GLOBALS['plugin']['order']['order_record_status_hidden'] = ['completed', 'returned', 'cancelled'];
+
+/* 地方（配送方法の送料（上乗せ）の入力欄を、地方ごとに並べる。prefecture は都道府県のJISコード） */
+$GLOBALS['plugin']['order']['region'] = [
+    'hokkaido' => ['name' => '北海道', 'prefecture' => ['01']],
+    'tohoku'   => ['name' => '東北',   'prefecture' => ['02', '03', '04', '05', '06', '07']],
+    'kanto'    => ['name' => '関東',   'prefecture' => ['08', '09', '10', '11', '12', '13', '14']],
+    'chubu'    => ['name' => '中部',   'prefecture' => ['15', '16', '17', '18', '19', '20', '21', '22', '23']],
+    'kinki'    => ['name' => '近畿',   'prefecture' => ['24', '25', '26', '27', '28', '29', '30']],
+    'chugoku'  => ['name' => '中国',   'prefecture' => ['31', '32', '33', '34', '35']],
+    'shikoku'  => ['name' => '四国',   'prefecture' => ['36', '37', '38', '39']],
+    'kyushu'   => ['name' => '九州',   'prefecture' => ['40', '41', '42', '43', '44', '45', '46']],
+    'okinawa'  => ['name' => '沖縄',   'prefecture' => ['47']],
+];
 
 /* オプション項目 */
 $GLOBALS['plugin']['order']['option'] = [
@@ -285,6 +305,56 @@ $GLOBALS['plugin']['order']['option'] = [
         ],
     ],
     'order_record' => [
+        // 都道府県（キーはJISコード）
+        'prefecture' => [
+            '01' => '北海道',
+            '02' => '青森県',
+            '03' => '岩手県',
+            '04' => '宮城県',
+            '05' => '秋田県',
+            '06' => '山形県',
+            '07' => '福島県',
+            '08' => '茨城県',
+            '09' => '栃木県',
+            '10' => '群馬県',
+            '11' => '埼玉県',
+            '12' => '千葉県',
+            '13' => '東京都',
+            '14' => '神奈川県',
+            '15' => '新潟県',
+            '16' => '富山県',
+            '17' => '石川県',
+            '18' => '福井県',
+            '19' => '山梨県',
+            '20' => '長野県',
+            '21' => '岐阜県',
+            '22' => '静岡県',
+            '23' => '愛知県',
+            '24' => '三重県',
+            '25' => '滋賀県',
+            '26' => '京都府',
+            '27' => '大阪府',
+            '28' => '兵庫県',
+            '29' => '奈良県',
+            '30' => '和歌山県',
+            '31' => '鳥取県',
+            '32' => '島根県',
+            '33' => '岡山県',
+            '34' => '広島県',
+            '35' => '山口県',
+            '36' => '徳島県',
+            '37' => '香川県',
+            '38' => '愛媛県',
+            '39' => '高知県',
+            '40' => '福岡県',
+            '41' => '佐賀県',
+            '42' => '長崎県',
+            '43' => '熊本県',
+            '44' => '大分県',
+            '45' => '宮崎県',
+            '46' => '鹿児島県',
+            '47' => '沖縄県',
+        ],
         // 状況
         'status' => [
             'order'      => '新規受付',
@@ -347,3 +417,7 @@ $GLOBALS['plugin']['order']['option'] = [
         ],
     ],
 ];
+
+/* 都道府県の選択肢（発送記録・住所録も、注文記録と同じものを使う） */
+$GLOBALS['plugin']['order']['option']['order_shipping']['prefecture'] = $GLOBALS['plugin']['order']['option']['order_record']['prefecture'];
+$GLOBALS['plugin']['order']['option']['order_address']['prefecture']  = $GLOBALS['plugin']['order']['option']['order_record']['prefecture'];

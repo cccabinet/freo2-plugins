@@ -1,7 +1,6 @@
 <?php
 
 import('plugins/order/app/services/order_record.php');
-import('plugins/order/app/services/order_delivery.php');
 import('app/services/mail.php');
 
 //ワンタイムトークン
@@ -14,6 +13,12 @@ if (empty($_SESSION['item']) || empty($_SESSION['post'])) {
     // リダイレクト
     redirect('/');
 }
+
+/*
+print('<pre>');
+print_r($_SESSION['item']);
+exit;
+*/
 
 // 支払方法を取得
 $order_payments = model('select_order_payments', [
@@ -57,16 +62,11 @@ foreach ($order_specs as $order_spec) {
     $order_spec_sets[$order_spec['id']] = $order_spec;
 }
 
-// 商品合計金額と数量合計を集計
-$subtotal       = 0;
-$quantity_total = 0;
-foreach ($_SESSION['item'] as $item) {
-    $subtotal       += $order_spec_sets[$item['order_spec_id']]['selling_price'] * $item['quantity'];
-    $quantity_total += $item['quantity'];
-}
+// 商品合計金額・送料・合計金額を計算
+$amount = service_order_record_amount($_SESSION['item'], $order_spec_sets, $order_delivery, $order_payment, $_SESSION['post']['order_record']['prefecture']);
 
-// 送料を計算
-$delivery_cost = service_order_delivery_cost($order_delivery, $subtotal, $quantity_total);
+$subtotal      = $amount['subtotal'];
+$delivery_cost = $amount['delivery_cost'];
 
 // トランザクションを開始
 db_transaction();
@@ -108,7 +108,7 @@ db_commit();
 $_view['subtotal']       = $subtotal;
 $_view['delivery_cost']  = $delivery_cost;
 $_view['payment_fee']    = $order_payment['fee'];
-$_view['total']          = $subtotal + $delivery_cost + $order_payment['fee'];
+$_view['total']          = $amount['total'];
 $_view['order_payment']  = $order_payment;
 $_view['order_delivery'] = $order_delivery;
 $_view['items']          = [];

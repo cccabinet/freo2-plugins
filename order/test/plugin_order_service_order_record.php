@@ -274,6 +274,153 @@ $inserted_id = intval($order_records[0]['id']);
     test_equals('delete order_record log model', $logs[0]['model'], 'order_records');
 }
 
+// 注文の金額の計算テスト
+{
+    // データ（1,000円の規格を2つと、300円の規格を1つ。カートに無い規格は数えない）
+    $test_items = [
+        ['order_spec_id' => 1, 'quantity' => 2],
+        ['order_spec_id' => 2, 'quantity' => 1],
+        ['order_spec_id' => 99, 'quantity' => 5],
+    ];
+    $test_order_spec_sets = [
+        1 => ['id' => 1, 'selling_price' => 1000],
+        2 => ['id' => 2, 'selling_price' => 300],
+    ];
+    $test_order_delivery = [
+        'calculate'  => 'order',
+        'cost'       => 500,
+        'surcharge'  => '{"01":800}',
+        'threshold'  => null,
+        'discounted' => null,
+    ];
+    $test_order_payment = [
+        'fee' => 330,
+    ];
+
+    // 確認
+    $amount = service_order_record_amount($test_items, $test_order_spec_sets, $test_order_delivery, $test_order_payment, '01');
+
+    // 結果（商品 2,300円 + 送料 500円 + 上乗せ 800円 + 手数料 330円）
+    test_equals('order_record amount subtotal', $amount['subtotal'], 2300);
+    test_equals('order_record amount quantity', $amount['quantity'], 3);
+    test_equals('order_record amount delivery_cost', $amount['delivery_cost'], 1300);
+    test_equals('order_record amount payment_fee', $amount['payment_fee'], 330);
+    test_equals('order_record amount total', $amount['total'], 3930);
+
+    // 確認（配送しない注文・支払方法が無いとき）
+    $amount = service_order_record_amount($test_items, $test_order_spec_sets, null, [], '01');
+
+    // 結果
+    test_equals('order_record amount no delivery', $amount['delivery_cost'], 0);
+    test_equals('order_record amount no payment', $amount['payment_fee'], 0);
+    test_equals('order_record amount no delivery total', $amount['total'], 2300);
+
+    // データ（価格を持つ商品は、規格の価格ではなくその価格を使う。直接入力・登録済みの注文明細）
+    $test_items = [
+        ['order_spec_id' => 1, 'selling_price' => 800, 'quantity' => 2],
+        ['order_spec_id' => null, 'name' => '直接入力', 'selling_price' => 500, 'quantity' => 1],
+    ];
+
+    // 確認
+    $amount = service_order_record_amount($test_items, $test_order_spec_sets, $test_order_delivery, null, '13');
+
+    // 結果（商品 2,100円 + 送料 500円。東京都に上乗せは無い）
+    test_equals('order_record amount selling_price subtotal', $amount['subtotal'], 2100);
+    test_equals('order_record amount selling_price quantity', $amount['quantity'], 3);
+    test_equals('order_record amount selling_price delivery_cost', $amount['delivery_cost'], 500);
+}
+
+// 管理画面の商品の行のテスト
+{
+    // データ（規格・直接入力・未選択・名前の無い直接入力・数の不正）
+    $test_spec_ids   = ['3', '__custom__', '', '__custom__', '5'];
+    $test_names      = ['', ' 送料込みセット ', '', ' ', ''];
+    $test_prices     = ['', '1200', '', '300', ''];
+    $test_quantities = ['2', '1', '1', '1', '0'];
+
+    // 確認
+    $items = service_order_record_form_items($test_spec_ids, $test_names, $test_prices, $test_quantities);
+
+    // 結果（未選択と名前の無い直接入力は使わず、数は1以上にする）
+    test_equals('order_record form items count', count($items), 3);
+    test_equals('order_record form items spec', $items[0], ['order_spec_id' => '3', 'quantity' => 2]);
+    test_equals('order_record form items custom', $items[1], ['order_spec_id' => null, 'name' => '送料込みセット', 'selling_price' => 1200, 'quantity' => 1]);
+    test_equals('order_record form items quantity', $items[2], ['order_spec_id' => '5', 'quantity' => 1]);
+
+    // 結果（配列でないものは空にする）
+    test_equals('order_record form items not array', service_order_record_form_items('3', [], [], []), []);
+}
+
+// ダウンロード案内のテスト
+{
+    // 設定を固定（プラグインの設定は画面からしか入らない。明細の登録が在庫管理の設定を見る）
+    $setting_backup = $GLOBALS['plugin']['order']['setting'] ?? null;
+    $GLOBALS['plugin']['order']['setting']['use_stock'] = false;
+
+    // データ（規格1はダウンロード案内のある在庫と無い在庫を1つずつ使い、規格2は案内のある在庫を使う。直接入力の明細もある）
+    $now = localdate('Y-m-d H:i:s');
+
+    $test_stock_ids = [];
+    foreach ([['testdl1', '電子書籍', 'https://example.com/book'], ['testdl2', '特典カード', null], ['testdl3', '壁紙', 'https://example.com/wallpaper']] as $value) {
+        db_insert([
+            'insert_into' => DATABASE_PREFIX . 'order_stocks',
+            'values'      => ['created' => $now, 'modified' => $now, 'code' => $value[0], 'name' => $value[1], 'kind' => 'digital', 'download' => $value[2]],
+        ]);
+        $test_stock_ids[] = intval(db_last_insert_id());
+    }
+
+    $test_spec_ids = [];
+    foreach (['testdlspec1', 'testdlspec2'] as $index => $code) {
+        db_insert([
+            'insert_into' => DATABASE_PREFIX . 'order_specs',
+            'values'      => ['created' => $now, 'modified' => $now, 'entry_id' => 1, 'code' => $code, 'enabled' => 1, 'name' => $code, 'provide' => 'download', 'selling_price' => 500, 'sort' => $index + 1],
+        ]);
+        $test_spec_ids[] = intval(db_last_insert_id());
+    }
+
+    foreach ([[0, 0], [0, 1], [1, 2]] as $index => $value) {
+        db_insert([
+            'insert_into' => DATABASE_PREFIX . 'order_products',
+            'values'      => ['created' => $now, 'modified' => $now, 'spec_id' => $test_spec_ids[$value[0]], 'stock_id' => $test_stock_ids[$value[1]], 'quantity' => 1, 'sort' => $index + 1],
+        ]);
+    }
+
+    service_order_record_insert([
+        'values' => $data_order_record,
+    ], [
+        'items' => [
+            ['order_spec_id' => $test_spec_ids[0], 'quantity' => 1],
+            ['order_spec_id' => null, 'name' => '直接入力', 'selling_price' => 100, 'quantity' => 1],
+        ],
+    ]);
+    // 登録した注文記録のIDを取得（明細も登録するので、db_last_insert_id() は明細のIDになる）
+    $order_records  = model('select_order_records', [
+        'select'   => 'id',
+        'order_by' => 'id DESC',
+        'limit'    => 1,
+    ]);
+    $test_record_id = intval($order_records[0]['id']);
+
+    // 確認
+    $download_text = service_order_record_download_text($test_record_id);
+
+    // 結果（注文した規格の在庫のうち、案内のあるものだけ。注文していない規格2の案内は入らない）
+    test_equals('order_record download text', $download_text, '【電子書籍】' . "\n" . 'https://example.com/book');
+
+    // 確認（明細の無い注文）
+    $download_text = service_order_record_download_text(0);
+
+    // 結果
+    test_equals('order_record download text (no items)', $download_text, '');
+
+    // 設定を戻す
+    if ($setting_backup === null) {
+        unset($GLOBALS['plugin']['order']['setting']);
+    } else {
+        $GLOBALS['plugin']['order']['setting'] = $setting_backup;
+    }
+}
+
 // トランザクションを終了
 db_rollback();
 

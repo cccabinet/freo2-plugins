@@ -2,6 +2,7 @@
 
 import('app/services/category.php');
 import('libs/modules/file.php');
+import('plugins/order/app/services/order_spec.php');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ワンタイムトークン
@@ -182,6 +183,9 @@ if (isset($_POST['view']) && $_POST['view'] === 'preview') {
     $_view['preview']['sort'] = $_view['entry']['sort'];
     $_view['entry']           = model('view_entries', $_view['entry']);
 }
+
+// 注文があるか（注文がある商品は削除できない）
+$_view['ordered'] = !empty($_GET['id']) && !empty(service_order_spec_ordered_entries([$_GET['id']]));
 
 // タイトル
 if (empty($_GET['id'])) {

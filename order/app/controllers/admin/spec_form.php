@@ -1,5 +1,7 @@
 <?php
 
+import('plugins/order/app/services/order_spec.php');
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ワンタイムトークン
     if (!token('check')) {
@@ -77,6 +79,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['update']['order_spec'] = localdate('Y-m-d H:i:s');
     }
 }
+
+// 注文があるか（注文がある規格は削除できない）
+$_view['ordered'] = !empty($_GET['id']) && !empty(service_order_spec_ordered([$_GET['id']]));
 
 // タイトル
 if (empty($_GET['id'])) {

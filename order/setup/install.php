@@ -31,10 +31,10 @@ $resource = db_query('
         created    DATETIME     NOT NULL                COMMENT \'作成日時\',
         modified   DATETIME     NOT NULL                COMMENT \'更新日時\',
         deleted    DATETIME                             COMMENT \'削除日時\',
-        code       VARCHAR(255) NOT NULL UNIQUE         COMMENT \'在庫管理コード\',
-        name       VARCHAR(255) NOT NULL                COMMENT \'名前\',
-        text       TEXT                                 COMMENT \'内容\',
-        kind       VARCHAR(20)  NOT NULL                COMMENT \'種類\',
+        code       VARCHAR(255) NOT NULL UNIQUE         COMMENT \'在庫管理コード\', # SKU管理コード
+        name       VARCHAR(255) NOT NULL                COMMENT \'名前\',           # 「コップ」など識別名称を管理
+        text       TEXT                                 COMMENT \'内容\',           # 「青、S」などをまとめて管理。意味が名前と被るかと思ったが「コップ」などを含んでいないので問題ないか
+        kind       VARCHAR(20)  NOT NULL                COMMENT \'種類\',           # アナログコンテンツ / デジタルコンテンツ
         download   TEXT                                 COMMENT \'ダウンロード案内\',
         quantity   INT UNSIGNED                         COMMENT \'数\',
         cost_price INT UNSIGNED                         COMMENT \'原価\',
@@ -56,7 +56,7 @@ $resource = db_query('
         code          VARCHAR(255)        NOT NULL UNIQUE         COMMENT \'規格管理コード\',
         enabled       TINYINT(1) UNSIGNED NOT NULL                COMMENT \'有効\',
         name          VARCHAR(255)        NOT NULL                COMMENT \'名前\',
-        provide       VARCHAR(20)         NOT NULL                COMMENT \'提供方法\',
+        provide       VARCHAR(20)         NOT NULL                COMMENT \'提供方法\', # 配送 / 対面 / ダウンロード
         selling_price INT UNSIGNED        NOT NULL                COMMENT \'販売価格\',
         regular_price INT UNSIGNED                                COMMENT \'通常価格\',
         shipping_cost INT UNSIGNED                                COMMENT \'送料\',
@@ -79,7 +79,7 @@ $resource = db_query('
         deleted  DATETIME                             COMMENT \'削除日時\',
         spec_id  INT UNSIGNED NOT NULL                COMMENT \'外部キー 規格\',
         stock_id INT UNSIGNED NOT NULL                COMMENT \'外部キー 在庫\',
-        quantity INT UNSIGNED NOT NULL                COMMENT \'数\',
+        quantity INT UNSIGNED NOT NULL                COMMENT \'数\',               # 購入時に在庫を減らす数
         memo     TEXT                                 COMMENT \'店舗用メモ\',
         sort     INT UNSIGNED NOT NULL                COMMENT \'並び順\',
         PRIMARY KEY(id)
@@ -117,8 +117,8 @@ $resource = db_query('
         name       VARCHAR(255)        NOT NULL                COMMENT \'名前\',
         text       TEXT                                        COMMENT \'内容\',
         cost       INT UNSIGNED        NOT NULL                COMMENT \'送料\',
-        surcharge  TEXT                                        COMMENT \'送料（上乗せ）\',
-        calculate  VARCHAR(20)         NOT NULL                COMMENT \'送料計算\',
+        surcharge  TEXT                                        COMMENT \'送料（上乗せ）\', # 都道府県ごとの上乗せ用料金をJSONで格納
+        calculate  VARCHAR(20)         NOT NULL                COMMENT \'送料計算\', # 1注文ごと / 1商品ごと
         threshold  INT UNSIGNED                                COMMENT \'値引きする注文金額の閾値\',
         discounted INT UNSIGNED                                COMMENT \'値引き後の送料\',
         memo       TEXT                                        COMMENT \'店舗用メモ\',
@@ -130,18 +130,18 @@ if (!$resource) {
 }
 
 $resource = db_query('
-    CREATE TABLE IF NOT EXISTS ' . DATABASE_PREFIX . 'order_addresses( # 内容は order_histories に合わせる
+    CREATE TABLE IF NOT EXISTS ' . DATABASE_PREFIX . 'order_addresses( # 内容は order_records に合わせる
         id         INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT \'代理キー\',
         created    DATETIME     NOT NULL                COMMENT \'作成日時\',
         modified   DATETIME     NOT NULL                COMMENT \'更新日時\',
         deleted    DATETIME                             COMMENT \'削除日時\',
-        user_id    INT UNSIGNED NOT NULL                COMMENT \'外部キー ユーザー\',
-        name_01    VARCHAR(255)                         COMMENT \'名前 1\',
+        user_id    INT UNSIGNED NOT NULL                COMMENT \'外部キー ユーザー\', # ユーザーごとに複数の住所を持ち、注文時に選択できるようにする
+        name_01    VARCHAR(255)                         COMMENT \'名前 1\', # 配送先は日本前提なので、苗字と名前の2つを前提とする
         name_02    VARCHAR(255)                         COMMENT \'名前 2\',
         kana_01    VARCHAR(255)                         COMMENT \'カナ 1\',
         kana_02    VARCHAR(255)                         COMMENT \'カナ 2\',
         zipcode    VARCHAR(80)                          COMMENT \'郵便番号\',
-        prefecture VARCHAR(80)                          COMMENT \'都道府県\',
+        prefecture VARCHAR(20)                          COMMENT \'都道府県\',
         address_01 TEXT                                 COMMENT \'住所 1\',
         address_02 TEXT                                 COMMENT \'住所 2\',
         telephone  VARCHAR(80)                          COMMENT \'電話番号\',
@@ -158,17 +158,17 @@ $resource = db_query('
         created       DATETIME     NOT NULL                COMMENT \'作成日時\',
         modified      DATETIME     NOT NULL                COMMENT \'更新日時\',
         deleted       DATETIME                             COMMENT \'削除日時\',
-        provide       VARCHAR(20)  NOT NULL                COMMENT \'提供方法\',
+        provide       VARCHAR(20)  NOT NULL                COMMENT \'提供方法\', # 配送 / 対面 / ダウンロード
         payment_id    INT UNSIGNED NOT NULL                COMMENT \'外部キー 支払方法\',
-        payment_fee   INT UNSIGNED NOT NULL                COMMENT \'手数料\',
+        payment_fee   INT UNSIGNED NOT NULL                COMMENT \'手数料\', # 注文時点での手数料
         delivery_id   INT UNSIGNED                         COMMENT \'外部キー 配送方法\',
-        delivery_cost INT UNSIGNED NOT NULL                COMMENT \'送料\',
+        delivery_cost INT UNSIGNED NOT NULL                COMMENT \'送料\', # 注文時点での送料
         discount      INT UNSIGNED NOT NULL                COMMENT \'値引き額\',
         shipping_date DATE                                 COMMENT \'配送日\',
         status        VARCHAR(20)  NOT NULL                COMMENT \'状況\',
-        user_id       INT UNSIGNED                         COMMENT \'外部キー ユーザー\',
-        email         VARCHAR(255)                         COMMENT \'メールアドレス\',
-        name_01       VARCHAR(255)                         COMMENT \'名前 姓\',
+        user_id       INT UNSIGNED                         COMMENT \'外部キー ユーザー\', # ユーザー登録なしでも購入できるようにNULL許可とする
+        email         VARCHAR(255)                         COMMENT \'メールアドレス\', # ユーザー登録なしで登録した場合にメールアドレスを記録できるようにする
+        name_01       VARCHAR(255)                         COMMENT \'名前 姓\', # 対面販売やダウンロード販売もありうるので、すべてNULL許可とする
         name_02       VARCHAR(255)                         COMMENT \'名前 名\',
         kana_01       VARCHAR(255)                         COMMENT \'カナ 姓\',
         kana_02       VARCHAR(255)                         COMMENT \'カナ 名\',
@@ -194,7 +194,7 @@ $resource = db_query('
         deleted       DATETIME                             COMMENT \'削除日時\',
         record_id     INT UNSIGNED NOT NULL                COMMENT \'外部キー 注文記録\',
         spec_id       INT UNSIGNED                         COMMENT \'外部キー 規格\',
-        name          VARCHAR(255)                         COMMENT \'項目\',
+        name          VARCHAR(255)                         COMMENT \'項目\', # 商品以外の項目を追加できるように
         selling_price INT UNSIGNED NOT NULL                COMMENT \'販売価格\',
         cost_price    INT UNSIGNED                         COMMENT \'原価\',
         quantity      INT UNSIGNED NOT NULL                COMMENT \'数\',
