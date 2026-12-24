@@ -58,6 +58,17 @@ if (!empty($ids)) {
     }
 }
 
+// 下書きを削除
+if (!empty($ids)) {
+    $resource = db_delete([
+        'delete_from' => DATABASE_PREFIX . 'drafts',
+        'where'       => 'entry_id IN(' . implode(',', array_map('db_escape', $ids)) . ')',
+    ]);
+    if (!$resource) {
+        error('プラグイン用SQL [下書きを削除] を実行できません。');
+    }
+}
+
 // エントリーを削除
 $resource = db_update([
     'update' => DATABASE_PREFIX . 'entries',

@@ -20,6 +20,7 @@ model('attribute_sets.php');
 model('attributes.php');
 model('tags.php');
 model('tag_sets.php');
+model('drafts.php');
 model('comments.php');
 model('menus.php');
 model('widgets.php');
