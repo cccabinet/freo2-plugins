@@ -9,14 +9,18 @@
                 <tr>
                     <th class="text-nowrap">規格名</th>
                     <th class="text-nowrap">商品名</th>
+                    <th class="text-nowrap text-end">単価</th>
                     <th class="text-nowrap text-end">数</th>
+                    <th class="text-nowrap text-end">金額</th>
                 </tr>
             </thead>
             <tfoot>
                 <tr>
                     <th class="text-nowrap">規格名</th>
                     <th class="text-nowrap">商品名</th>
+                    <th class="text-nowrap text-end">単価</th>
                     <th class="text-nowrap text-end">数</th>
+                    <th class="text-nowrap text-end">金額</th>
                 </tr>
             </tfoot>
             <tbody>
@@ -24,11 +28,25 @@
                 <tr>
                     <td><?php h($_view['order_spec_sets'][$item['order_spec_id']]['name']) ?></td>
                     <td><?php h($_view['entry_sets'][$_view['order_spec_sets'][$item['order_spec_id']]['entry_id']]['title']) ?></td>
+                    <td class="text-end text-nowrap"><?php h(number_format($_view['order_spec_sets'][$item['order_spec_id']]['selling_price'])) ?>円</td>
                     <td class="text-end"><?php h($item['quantity']) ?></td>
+                    <td class="text-end text-nowrap"><?php h(number_format($_view['order_spec_sets'][$item['order_spec_id']]['selling_price'] * $item['quantity'])) ?>円</td>
                 </tr>
                 <?php endforeach ?>
             </tbody>
         </table>
+        <dl class="row">
+            <dt class="col-sm-3">商品合計</dt>
+            <dd class="col-sm-9"><?php h(number_format($_view['amount']['subtotal'])) ?>円</dd>
+            <?php if ($_view['order_record']['provide'] === 'delivery') : ?>
+            <dt class="col-sm-3">送料</dt>
+            <dd class="col-sm-9"><?php h(number_format($_view['amount']['delivery_cost'])) ?>円</dd>
+            <?php endif ?>
+            <dt class="col-sm-3">手数料</dt>
+            <dd class="col-sm-9"><?php h(number_format($_view['amount']['payment_fee'])) ?>円</dd>
+            <dt class="col-sm-3">合計金額</dt>
+            <dd class="col-sm-9 fw-bold"><?php h(number_format($_view['amount']['total'])) ?>円</dd>
+        </dl>
         <form action="<?php t(MAIN_FILE) ?>/order/preview" method="post">
             <input type="hidden" name="_token" value="<?php t($_view['token']) ?>" class="token">
             <dl class="row">
@@ -50,7 +68,7 @@
                 <dt class="col-sm-3">郵便番号</dt>
                 <dd class="col-sm-9"><?php h($_view['order_record']['zipcode']) ?></dd>
                 <dt class="col-sm-3">都道府県</dt>
-                <dd class="col-sm-9"><?php h($_view['order_record']['prefecture']) ?></dd>
+                <dd class="col-sm-9"><?php h(plugin_order_prefecture($_view['order_record']['prefecture'])) ?></dd>
                 <dt class="col-sm-3">住所 1</dt>
                 <dd class="col-sm-9"><?php h($_view['order_record']['address_01']) ?></dd>
                 <dt class="col-sm-3">住所 2</dt>

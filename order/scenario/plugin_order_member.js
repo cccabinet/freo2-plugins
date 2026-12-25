@@ -31,7 +31,7 @@ var scenarioAddress = {
     kana_01:    'カイイン',
     kana_02:    'ハナコ',
     zipcode:    '1000001',
-    prefecture: '東京都',
+    prefecture: '13', // 東京都（JISコード）
     address_01: '千代田区1-1',
     address_02: '',
     telephone:  '0311112222'
@@ -122,7 +122,7 @@ var fillAddress = function(values) {
     var form = $('form.register');
 
     for (var name in values) {
-        form.find('input[name="' + name + '"]').val(values[name]);
+        form.find('input[name="' + name + '"], select[name="' + name + '"]').val(values[name]);
     }
 };
 
@@ -372,6 +372,7 @@ test.scenario = [
         test.assertValue('form.register input[name="kana_02"]', scenarioAddress.kana_02, '住所を選んでもカナ 名が入りません。');
         test.assertValue('form.register input[name="address_01"]', scenarioAddress.address_01, '住所を選んでも住所 1 が入りません。');
         test.assertValue('form.register input[name="telephone"]', scenarioAddress.telephone, '住所を選んでも電話番号が入りません。');
+        test.assertValue('form.register select[name="prefecture"]', scenarioAddress.prefecture, '住所を選んでも都道府県が選ばれません。');
 
         if (!selectByText(form.find('select[name="payment_id"]'), scenarioPaymentName, '登録した支払方法が選択肢にありません。')) {
             return;
@@ -385,6 +386,7 @@ test.scenario = [
     // 注文確認（公開側）: 選んだ住所が入っていることを確認して注文する
     function() {
         test.assertText('main', scenarioAddress.address_01, '注文確認に住所が表示されていません。');
+        test.assertText('main', '東京都', '注文確認に都道府県の名前が表示されていません。');
         test.assertText('main', scenarioMember.email, '注文確認にメールアドレスが表示されていません。');
 
         test.click('form[action$="/order/preview"] button[type="submit"]');
@@ -412,7 +414,7 @@ test.scenario = [
     // 注文詳細: お届け先・明細・合計金額を確認して、住所管理へ移動する
     function() {
         test.assertText('main', scenarioAddressName, '注文詳細にお届け先の名前がありません。');
-        test.assertText('main', scenarioAddress.address_01, '注文詳細にお届け先の住所がありません。');
+        test.assertText('main', '東京都' + scenarioAddress.address_01, '注文詳細にお届け先の都道府県と住所がありません。');
         test.assertText('main table', scenarioSpec.name, '注文詳細の明細に規格名がありません。');
         test.assertText('main table', scenarioCatalog.title, '注文詳細の明細に商品名がありません。');
         test.assertText('main dd.fw-bold', '2,500円', '注文詳細の合計金額が2,500円 ではありません。');
@@ -426,7 +428,8 @@ test.scenario = [
     // 住所編集: 登録した内容が復元されていることを確認して削除する
     function() {
         test.assertValue('form.register input[name="name_01"]', scenarioAddress.name_01, '編集画面に名前 姓が復元されていません。');
-        test.assertValue('form.register input[name="zipcode"]', scenarioAddress.zipcode, '編集画面に郵便番号が復元されていません。');
+        test.assertValue('form.register input[name="zipcode"]', '100-0001', '編集画面に郵便番号が「123-4567」の形で復元されていません。');
+        test.assertValue('form.register select[name="prefecture"]', scenarioAddress.prefecture, '編集画面に都道府県が復元されていません。');
 
         submitDeleteForm();
     },

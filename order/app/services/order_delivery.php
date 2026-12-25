@@ -6,16 +6,18 @@ import('app/services/log.php');
  * 送料の計算
  *
  * 配送方法の送料計算（注文ごと・商品の数ごと）で計算し、商品合計金額が閾値以上なら値引き後の送料にする
+ * 届け先の都道府県に上乗せがあれば足す（商品の数ごとなら数を掛ける。値引きしても上乗せは残す）
  *
- * @param array|null $order_delivery 配送方法（配送しない注文なら null）
- * @param int        $subtotal       商品合計金額
- * @param int        $quantity       商品の数の合計
+ * @param array|null  $order_delivery 配送方法（配送しない注文なら null）
+ * @param int         $subtotal       商品合計金額
+ * @param int         $quantity       商品の数の合計
+ * @param string|null $prefecture     届け先の都道府県
  *
  * @return int
  */
-function service_order_delivery_cost($order_delivery, $subtotal, $quantity)
+function service_order_delivery_cost($order_delivery, $subtotal, $quantity, $prefecture = null)
 {
-    if ($order_delivery === null) {
+    if (empty($order_delivery)) {
         return 0;
     }
 
@@ -28,9 +30,17 @@ function service_order_delivery_cost($order_delivery, $subtotal, $quantity)
         $delivery_cost = $order_delivery['discounted'];
     }
 
-    // TODO: 都道府県ごとの上乗せ送料（surcharge）は未対応
+    // 都道府県ごとの上乗せ
+    $surcharge  = 0;
+    $surcharges = json_decode((string)($order_delivery['surcharge'] ?? ''), true);
+    if ($prefecture !== null && is_array($surcharges) && isset($surcharges[$prefecture])) {
+        $surcharge = intval($surcharges[$prefecture]);
+    }
+    if ($order_delivery['calculate'] === 'product') {
+        $surcharge = $surcharge * $quantity;
+    }
 
-    return $delivery_cost;
+    return intval($delivery_cost) + $surcharge;
 }
 
 /**

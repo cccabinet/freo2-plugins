@@ -36,6 +36,8 @@
                 </div>
                 <?php endif ?>
 
+                <?php import('app/views/admin/entry_draft.php') ?>
+
                 <form action="<?php t(MAIN_FILE) ?>/admin/catalog_form<?php $_view['entry']['id'] ? t('?id=' . $_view['entry']['id']) : '' ?>" method="post" class="register validate" data-draft="<?php t(app_draft_key($_view['type']['id'], $_view['entry']['id'])) ?>" data-draft-modified="<?php t($_view['entry']['modified'] ?? '') ?>">
                     <input type="hidden" name="_token" value="<?php t($_view['token']) ?>" class="token">
                     <input type="hidden" name="id" value="<?php t($_view['entry']['id']) ?>">
@@ -166,6 +168,7 @@
                             <div class="form-group mt-4">
                                 <button type="button" class="btn btn-primary px-4 preview">確認</button>
                                 <button type="submit" class="btn btn-primary px-4">登録</button>
+                                <?php import('app/views/admin/entry_draft_button.php') ?>
                             </div>
                         </div>
                     </div>
@@ -197,6 +200,16 @@
                     </div>
                 </form>
                 <?php endif ?>
+                <?php if ($_view['ordered']) : ?>
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header">
+                        削除
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0" id="catalog_ordered">この商品には注文があるため、削除できません。販売をやめるときは、非公開にしてください。</p>
+                    </div>
+                </div>
+                <?php else : ?>
                 <form action="<?php t(MAIN_FILE) ?>/admin/catalog_delete" method="post" class="delete">
                     <input type="hidden" name="_token" value="<?php t($_view['token']) ?>" class="token">
                     <input type="hidden" name="id" value="<?php t($_view['entry']['id']) ?>">
@@ -211,6 +224,7 @@
                         </div>
                     </div>
                 </form>
+                <?php endif ?>
                 <?php endif ?>
             <?php endif ?>
             </div>

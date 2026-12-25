@@ -157,14 +157,15 @@ function delete_order_addresses($queries, $options = [])
  */
 function normalize_order_addresses($queries, $options = [])
 {
-    // 郵便番号
+    // 郵便番号（全角を半角に、ダッシュの類をハイフンにして、数字7桁なら「123-4567」にそろえる）
     if (isset($queries['zipcode'])) {
-        $queries['zipcode'] = mb_convert_kana($queries['zipcode'], 'a', MAIN_INTERNAL_ENCODING);
+        $queries['zipcode'] = str_replace(['ー', '‐', '−', '–', '—', '―', ' '], ['-', '-', '-', '-', '-', '-', ''], trim(mb_convert_kana($queries['zipcode'], 'as', MAIN_INTERNAL_ENCODING)));
+        $queries['zipcode'] = preg_replace('/^(\d{3})-?(\d{4})$/', '$1-$2', $queries['zipcode']);
     }
 
-    // 電話番号
+    // 電話番号（全角を半角に、ダッシュの類と空白をハイフンにする。ハイフンの位置は入力のまま）
     if (isset($queries['telephone'])) {
-        $queries['telephone'] = mb_convert_kana($queries['telephone'], 'a', MAIN_INTERNAL_ENCODING);
+        $queries['telephone'] = preg_replace('/\s+/', '-', str_replace(['ー', '‐', '−', '–', '—', '―'], '-', trim(mb_convert_kana($queries['telephone'], 'as', MAIN_INTERNAL_ENCODING))));
     }
 
     return $queries;
@@ -224,8 +225,8 @@ function validate_order_addresses($queries, $options = [])
     if (isset($queries['zipcode'])) {
         if (!validator_required($queries['zipcode'])) {
             $messages['zipcode'] = '郵便番号が入力されていません。';
-        } elseif (!validator_max_length($queries['zipcode'], 8)) {
-            $messages['zipcode'] = '郵便番号は8文字以内で入力してください。';
+        } elseif (!validator_regexp($queries['zipcode'], '^\d{3}-\d{4}$')) {
+            $messages['zipcode'] = '郵便番号は7桁の数字で入力してください。';
         }
     }
 
@@ -233,6 +234,8 @@ function validate_order_addresses($queries, $options = [])
     if (isset($queries['prefecture'])) {
         if (!validator_required($queries['prefecture'])) {
             $messages['prefecture'] = '都道府県が入力されていません。';
+        } elseif (!validator_list($queries['prefecture'], $GLOBALS['plugin']['order']['option']['order_address']['prefecture'])) {
+            $messages['prefecture'] = '都道府県の値が不正です。';
         }
     }
 
@@ -257,8 +260,9 @@ function validate_order_addresses($queries, $options = [])
     if (isset($queries['telephone'])) {
         if (!validator_required($queries['telephone'])) {
             $messages['telephone'] = '電話番号が入力されていません。';
-        } elseif (!validator_max_length($queries['telephone'], 11)) {
-            $messages['telephone'] = '電話番号は11文字以内で入力してください。';
+        } elseif (!validator_regexp($queries['telephone'], '^0\d*(-\d+)*$') || !validator_regexp(str_replace('-', '', $queries['telephone']), '^\d{10,11}$')) {
+            // 日本の番号だけ。0で始まり、数字が10桁か11桁（ハイフンはあってもなくてもよい）
+            $messages['telephone'] = '電話番号は、0から始まる10桁か11桁の数字で入力してください。';
         }
     }
 

@@ -113,11 +113,16 @@
                             </div>
                             <div class="form-group mb-2">
                                 <label class="fw-bold">郵便番号</label>
-                                <input type="text" name="zipcode" size="30" value="<?php t($_view['order_shipping']['zipcode']) ?>" class="form-control" style="width: 200px;">
+                                <input type="text" name="zipcode" inputmode="numeric" size="30" value="<?php t($_view['order_shipping']['zipcode']) ?>" class="form-control" style="width: 200px;">
                             </div>
                             <div class="form-group mb-2">
                                 <label class="fw-bold">都道府県</label>
-                                <input type="text" name="prefecture" size="30" value="<?php t($_view['order_shipping']['prefecture']) ?>" class="form-control" style="width: 200px;">
+                                <select name="prefecture" class="form-select" style="width: 200px;">
+                                    <option value=""></option>
+                                    <?php foreach ($GLOBALS['plugin']['order']['option']['order_shipping']['prefecture'] as $key => $value) : ?>
+                                    <option value="<?php t($key) ?>"<?php (string)$key === (string)$_view['order_shipping']['prefecture'] ? e(' selected="selected"') : '' ?>><?php t($value) ?></option>
+                                    <?php endforeach ?>
+                                </select>
                             </div>
                             <div class="form-group mb-2">
                                 <label class="fw-bold">住所 1</label>
@@ -129,7 +134,7 @@
                             </div>
                             <div class="form-group mb-2">
                                 <label class="fw-bold">電話番号</label>
-                                <input type="text" name="telephone" size="30" value="<?php t($_view['order_shipping']['telephone']) ?>" class="form-control" style="width: 200px;">
+                                <input type="tel" name="telephone" size="30" value="<?php t($_view['order_shipping']['telephone']) ?>" class="form-control" style="width: 200px;">
                             </div>
                             <div class="form-group mb-2">
                                 <label class="fw-bold">店舗用メモ <span class="badge text-light bg-secondary" data-toggle="tooltip" title="公開されないテキスト。">？</span></label>

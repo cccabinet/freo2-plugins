@@ -20,6 +20,7 @@ model('attribute_sets.php');
 model('attributes.php');
 model('tags.php');
 model('tag_sets.php');
+model('drafts.php');
 model('comments.php');
 model('menus.php');
 model('widgets.php');
@@ -66,6 +67,7 @@ db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'categories;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'category_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'tags;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'tag_sets;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'drafts;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'attribute_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'attributes;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'comments;');
@@ -563,7 +565,7 @@ $modern_meta    = [
     // 結果
     $test_tools = ['list_types', 'search_entries', 'get_entry', 'list_categories', 'list_tags', 'list_fields', 'list_comments', 'list_media', 'get_site', 'list_attributes'];
     test_equals('tools read', $tools_read, $test_tools);
-    test_equals('tools draft', $tools_draft, array_merge($test_tools, ['create_draft', 'update_draft']));
+    test_equals('tools draft', $tools_draft, array_merge($test_tools, ['create_draft', 'update_draft', 'save_entry_draft']));
     test_equals('tools admin', $tools_admin, array_merge($test_tools, ['list_menus', 'list_widgets']));
 
     // 確認（管理者以外のトークンでは、管理者だけのツールを呼べない）
@@ -1470,7 +1472,8 @@ db_insert([
     ], $auth_draft);
 
     // 結果
-    test_equals('update_draft public', $output['error'], '非公開のエントリーだけ更新できます。');
+    test_contains('update_draft public', $output['error'], '非公開のエントリーだけ更新できます。');
+    test_contains('update_draft public save_entry_draft', $output['error'], 'save_entry_draft');
 
     // データ（下書きを作れない型のエントリー）
     db_update([
@@ -1491,6 +1494,143 @@ db_insert([
 
     // 結果
     test_equals('update_draft type', $output['error'], 'この型のエントリーは更新できません。');
+}
+
+// 公開中のエントリーの下書きテスト（本体の drafts に保存する）
+{
+    // データ（非公開で作ってから、公開にする）
+    $output = service_mcp_tool_create_draft([
+        'type'      => 'entry',
+        'title'     => '公開中の記事',
+        'code'      => 'mcp_public',
+        'text'      => '<p>公開中の本文</p>',
+        'text_type' => 'html',
+        'tags'      => ['mcptag1'],
+    ], $auth_draft);
+    $public_id = $output['data']['entry']['id'];
+
+    // 確認（非公開のうちは update_draft を案内する）
+    $output = service_mcp_tool_save_entry_draft([
+        'id'       => $public_id,
+        'modified' => $output['data']['entry']['modified'],
+        'title'    => 'テスト',
+    ], $auth_draft);
+
+    // 結果
+    test_contains('save_entry_draft not public', $output['error'], 'update_draft');
+
+    // データ
+    db_update([
+        'update' => DATABASE_PREFIX . 'entries',
+        'set'    => [
+            'public' => 'all',
+        ],
+        'where'  => 'id = ' . intval($public_id),
+    ]);
+    $output   = service_mcp_tool_get_entry(['id' => $public_id], $auth_draft);
+    $modified = $output['data']['entry']['modified'];
+
+    // 結果（下書きが無ければ null）
+    test_equals('get_entry draft null', $output['data']['entry']['draft'], null);
+
+    // 確認（引数の誤り）
+    $output = service_mcp_tool_save_entry_draft(['modified' => $modified], $auth_draft);
+    test_not_equals('save_entry_draft no id', $output['error'], null);
+
+    $output = service_mcp_tool_save_entry_draft(['id' => $public_id], $auth_draft);
+    test_not_equals('save_entry_draft no modified', $output['error'], null);
+
+    $output = service_mcp_tool_save_entry_draft(['id' => 99999, 'modified' => $modified], $auth_draft);
+    test_equals('save_entry_draft not found', $output['error'], 'エントリーが見つかりません。');
+
+    $output = service_mcp_tool_save_entry_draft(['id' => $public_id, 'modified' => '2000-01-01 00:00:00', 'title' => 'テスト'], $auth_draft);
+    test_contains('save_entry_draft modified mismatch', $output['error'], 'get_entry');
+
+    foreach (['attributes' => [1], 'public_begin' => '2026-12-01 09:00', 'public_end' => '', 'thumbnail' => 'a.jpg', 'pictures' => []] as $key => $value) {
+        $output = service_mcp_tool_save_entry_draft(['id' => $public_id, 'modified' => $modified, $key => $value], $auth_draft);
+        test_contains('save_entry_draft not allowed ' . $key, $output['error'], '下書きにできません');
+    }
+
+    $output = service_mcp_tool_save_entry_draft(['id' => $public_id, 'modified' => $modified, 'fields' => [$field_ids[2] => 'a.jpg']], $auth_draft);
+    test_contains('save_entry_draft image field', $output['error'], '下書きにできません');
+
+    $output = service_mcp_tool_save_entry_draft(['id' => $public_id, 'modified' => $modified, 'title' => ''], $auth_draft);
+    test_equals('save_entry_draft empty title', $output['error'], 'タイトルが入力されていません。');
+
+    $output = service_mcp_tool_save_entry_draft(['id' => $public_id, 'modified' => $modified, 'draft_modified' => '2026-12-01 00:00:00', 'title' => 'テスト'], $auth_draft);
+    test_contains('save_entry_draft no draft', $output['error'], '下書きがありません');
+
+    // 結果（誤りでは下書きを作らない）
+    test_equals('save_entry_draft errors no draft', service_draft_select($public_id), null);
+
+    // 確認（1回目の保存。本文に追記する）
+    $output = service_mcp_tool_save_entry_draft([
+        'id'       => $public_id,
+        'modified' => $modified,
+        'title'    => '下書きのタイトル',
+        'text'     => '<p>公開中の本文</p><p>追記1</p>',
+    ], $auth_draft);
+
+    // 結果
+    test_equals('save_entry_draft error', $output['error'], null);
+    test_equals('save_entry_draft output title', $output['data']['entry']['title'], '下書きのタイトル');
+    test_contains('save_entry_draft diff_url', $output['data']['draft']['diff_url'], '/admin/draft_diff?id=' . $public_id);
+    test_contains('save_entry_draft edit_url', $output['data']['draft']['edit_url'], '/admin/entry_form?id=' . $public_id . '&draft=1');
+    test_contains('save_entry_draft preview_url', $output['data']['draft']['preview_url'], '/entry/detail/mcp_public?draft=1');
+    test_equals('save_entry_draft changed', $output['data']['draft']['changed'], false);
+
+    // 結果（公開中の内容は変わらない）
+    $entries = model('select_entries', [
+        'where' => 'id = ' . intval($public_id),
+    ]);
+    test_equals('save_entry_draft entry title', $entries[0]['title'], '公開中の記事');
+    test_equals('save_entry_draft entry modified', $entries[0]['modified'], $modified);
+
+    // 結果（get_entry で下書きを読める。指定しなかったタグは公開中のまま）
+    $output = service_mcp_tool_get_entry(['id' => $public_id], $auth_draft);
+    $draft  = $output['data']['entry']['draft'];
+    test_equals('get_entry draft title', $draft['title'], '下書きのタイトル');
+    test_equals('get_entry draft text', $draft['text'], '<p>公開中の本文</p><p>追記1</p>');
+    test_equals('get_entry draft tags', array_column($draft['tags'], 'code'), ['mcptag1']);
+    test_equals('get_entry entry title', $output['data']['entry']['title'], '公開中の記事');
+
+    // 確認（下書きがあるのに draft_modified が無い・違う）
+    $output = service_mcp_tool_save_entry_draft(['id' => $public_id, 'modified' => $modified, 'title' => 'テスト'], $auth_draft);
+    test_contains('save_entry_draft draft_modified required', $output['error'], 'draft_modified');
+
+    $output = service_mcp_tool_save_entry_draft(['id' => $public_id, 'modified' => $modified, 'draft_modified' => '2000-01-01 00:00:00', 'title' => 'テスト'], $auth_draft);
+    test_contains('save_entry_draft draft_modified mismatch', $output['error'], '下書きが更新されています');
+
+    // 確認（2回目の保存。下書きの本文に追記し、タグを外す。タイトルは指定しない）
+    $output = service_mcp_tool_save_entry_draft([
+        'id'             => $public_id,
+        'modified'       => $modified,
+        'draft_modified' => $draft['modified'],
+        'text'           => $draft['text'] . '<p>追記2</p>',
+        'tags'           => [],
+    ], $auth_draft);
+
+    // 結果（指定しなかったタイトルは、下書きの値を引き継ぐ）
+    test_equals('save_entry_draft again error', $output['error'], null);
+
+    $output = service_mcp_tool_get_entry(['id' => $public_id], $auth_draft);
+    $draft  = $output['data']['entry']['draft'];
+    test_equals('save_entry_draft again title', $draft['title'], '下書きのタイトル');
+    test_equals('save_entry_draft again text', $draft['text'], '<p>公開中の本文</p><p>追記1</p><p>追記2</p>');
+    test_equals('save_entry_draft again tags', $draft['tags'], []);
+
+    // 結果（下書きは1件のまま、元にしたエントリーの更新日時を引き継ぐ）
+    $drafts = model('select_drafts', [
+        'where' => 'entry_id = ' . intval($public_id),
+    ]);
+    test_equals('save_entry_draft one draft', count($drafts), 1);
+    test_equals('save_entry_draft base', $drafts[0]['base'], $modified);
+
+    // 結果（操作ログ。service_log_record() は対象と種類を別々に覚えて重複を飛ばすので、このテストの中では、先に update_draft で update を記録した後の下書きの update は記録されない。insert だけを確かめる）
+    $logs = model('select_logs', [
+        'where' => 'model = ' . db_escape('drafts'),
+    ]);
+    test_equals('save_entry_draft log', array_column($logs, 'exec'), ['insert']);
 }
 
 // 下書きの画像・公開期間・属性・コメントの受付テスト
@@ -1911,6 +2051,7 @@ db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'categories;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'category_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'tags;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'tag_sets;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'drafts;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'attribute_sets;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'attributes;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'comments;');

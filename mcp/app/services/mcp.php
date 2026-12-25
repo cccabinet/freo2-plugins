@@ -4,6 +4,7 @@ import('app/services/entry.php');
 import('app/services/category.php');
 import('app/services/storage.php');
 import('app/services/media.php');
+import('app/services/draft.php');
 import('plugins/mcp/app/services/mcp_token.php');
 
 /**
@@ -295,7 +296,7 @@ function service_mcp_instructions()
     return 'freo2（CMS）のコンテンツを読むためのサーバーです。list_typesで型を確かめてから、search_entriesで探し、get_entryで本文を取得してください。'
          . 'サイトの趣旨や設定はget_site、コメントはlist_comments、本文に使える画像などはlist_mediaで確かめられます（本文に入れるときはinsert_htmlを使います）。'
          . 'カテゴリーはlist_categories、タグはlist_tags、フィールドはlist_fields、属性はlist_attributesで確かめられます。'
-         . 'トークンの範囲によっては、create_draftとupdate_draftで非公開の下書きを作れます。公開は、人が管理画面で内容を確かめてから行います。';
+         . 'トークンの範囲によっては、create_draftとupdate_draftで非公開の下書きを作れます。公開中のエントリーは、save_entry_draftで下書きに保存できます（公開中の内容は変わりません）。公開と下書きの反映は、人が管理画面で内容を確かめてから行います。';
 }
 
 /**
@@ -692,7 +693,7 @@ function service_mcp_tools_draft()
         [
             'name'        => 'update_draft',
             'title'       => '下書きの更新',
-            'description' => '非公開のエントリーを更新します。公開範囲は変えられません。先にget_entryで取得し、そのmodifiedを指定してください（取得した後にほかの人が更新していれば、更新しません）。指定しなかった項目は今の値のままです。',
+            'description' => '非公開のエントリーを更新します。公開範囲は変えられません。公開中（非公開以外）のエントリーはsave_entry_draftで下書きに保存してください。先にget_entryで取得し、そのmodifiedを指定してください（取得した後にほかの人が更新していれば、更新しません）。指定しなかった項目は今の値のままです。',
             'inputSchema' => [
                 'type'                 => 'object',
                 'properties'           => [
@@ -705,6 +706,47 @@ function service_mcp_tools_draft()
                         'description' => 'get_entryで取得したmodified。',
                     ],
                 ] + $properties,
+                'required'             => ['id', 'modified'],
+                'additionalProperties' => false,
+            ],
+            'annotations' => [
+                'readOnlyHint'    => false,
+                'destructiveHint' => true,
+                'idempotentHint'  => true,
+                'openWorldHint'   => false,
+            ],
+        ],
+        [
+            'name'        => 'save_entry_draft',
+            'title'       => '公開中のエントリーの下書きの保存',
+            'description' => '公開中（非公開以外）のエントリーの下書きを保存します。公開中の内容は変わりません。下書きの反映（公開）と破棄は、人が管理画面で差分を確かめてから行います。'
+                           . '下書きにできるのは、タイトル・本文・本文形式・コード・日時・コメントの受付・カテゴリー・タグ・フィールド（画像・ファイルを除く）だけです（公開範囲・公開期間・属性・画像は変えられません）。'
+                           . '先にget_entryで取得し、そのmodifiedを指定してください。下書きがすでにあるとき（get_entryのdraftがnullでないとき）は、draft.modifiedもdraft_modifiedに指定します。指定しなかった項目は、下書きがあれば下書きの値、無ければ公開中の値のままです（本文は全体を置き換えるので、追記するときもget_entryのdraft.textに足した全体を指定します）。'
+                           . '結果のdiff_url（差分）とedit_url（下書きを読み込んだ編集画面）を人に伝えてください。',
+            'inputSchema' => [
+                'type'                 => 'object',
+                'properties'           => [
+                    'id'             => [
+                        'type'        => 'integer',
+                        'description' => 'エントリーのID。',
+                    ],
+                    'modified'       => [
+                        'type'        => 'string',
+                        'description' => 'get_entryで取得したmodified（エントリーの更新日時）。',
+                    ],
+                    'draft_modified' => [
+                        'type'        => 'string',
+                        'description' => 'get_entryで取得したdraft.modified（下書きの保存日時）。下書きがあるときだけ指定します。',
+                    ],
+                ] + array_intersect_key($properties, array_flip(['title', 'text', 'text_type', 'code', 'datetime', 'categories', 'tags', 'comment'])) + [
+                    'fields' => [
+                        'type'                 => 'object',
+                        'additionalProperties' => [
+                            'type' => ['string', 'array'],
+                        ],
+                        'description'          => 'フィールドの値。キーはフィールドのID（list_fieldsで確かめる）。チェックボックスは文字列の配列。画像・ファイルのフィールド（mediaがtrue）は指定できません。',
+                    ],
+                ],
                 'required'             => ['id', 'modified'],
                 'additionalProperties' => false,
             ],
@@ -1355,8 +1397,95 @@ function service_mcp_tool_get_entry($arguments, $auth)
             'url'          => $GLOBALS['config']['http_url'] . service_entry_url($entry),
             'created'      => $entry['created'],
             'modified'     => $entry['modified'],
+            'draft'        => service_mcp_entry_draft($entry),
         ],
     ]);
+}
+
+/**
+ * エントリーの下書きを、get_entry の結果の形で取得
+ *
+ * 下書き（本体の drafts。公開中のエントリーを公開したまま書き直すためのもの）を重ねた内容と、保存日時・確かめるためのURLを返す
+ *
+ * @param array $entry select_entries() の associate で取得したエントリー
+ *
+ * @return array|null 下書きが無ければ null
+ */
+function service_mcp_entry_draft($entry)
+{
+    $draft = service_draft_select($entry['id']);
+    if ($draft === null) {
+        return null;
+    }
+    $merged = service_draft_merge($entry, $draft['data']);
+
+    // カテゴリーとタグ
+    $categories = [];
+    foreach ($merged['category_sets'] as $category_set) {
+        $categories[] = [
+            'code' => $category_set['category_code'],
+            'name' => $category_set['category_name'],
+        ];
+    }
+    $tags = [];
+    foreach ($merged['tag_sets'] as $tag_set) {
+        $tags[] = [
+            'code' => $tag_set['tag_code'],
+            'name' => $tag_set['tag_name'],
+        ];
+    }
+
+    // フィールド（画像・ファイルは下書きに含めないので、今の値のまま）
+    $fields = model('select_fields', [
+        'where'    => [
+            'type_id = :type_id',
+            [
+                'type_id' => $entry['type_id'],
+            ],
+        ],
+        'order_by' => 'sort, id',
+    ]);
+    $field_values = [];
+    foreach ($fields as $field) {
+        $field_values[] = [
+            'id'    => intval($field['id']),
+            'name'  => $field['name'],
+            'kind'  => $field['kind'],
+            'value' => $merged['field_sets'][$field['id']] ?? null,
+        ];
+    }
+
+    return [
+        'code'        => $merged['code'],
+        'title'       => $merged['title'],
+        'text'        => $merged['text'],
+        'text_type'   => $merged['text_type'],
+        'datetime'    => $merged['datetime'],
+        'comment'     => $merged['comment'],
+        'categories'  => $categories,
+        'tags'        => $tags,
+        'fields'      => $field_values,
+        'modified'    => $draft['modified'],
+        'changed'     => $draft['changed'],
+    ] + service_mcp_draft_urls($entry);
+}
+
+/**
+ * 下書きを確かめるためのURL
+ *
+ * @param array $entry select_entries() の associate で取得したエントリー
+ *
+ * @return array ['diff_url' => 差分, 'edit_url' => 下書きを読み込んだ編集画面（データの定義に form が無ければ null）, 'preview_url' => 公開側のプレビュー（管理画面にログインしている人だけが下書きを見られる）]
+ */
+function service_mcp_draft_urls($entry)
+{
+    $definition = app_data_type($entry['type_code']);
+
+    return [
+        'diff_url'    => $GLOBALS['config']['http_url'] . '/admin/draft_diff?id=' . intval($entry['id']),
+        'edit_url'    => isset($definition['form']) ? $GLOBALS['config']['http_url'] . $definition['form'] . '?id=' . intval($entry['id']) . '&draft=1' : null,
+        'preview_url' => $GLOBALS['config']['http_url'] . service_entry_url($entry) . '?draft=1',
+    ];
 }
 
 /**
@@ -2455,7 +2584,7 @@ function service_mcp_tool_update_draft($arguments, $auth)
         return service_mcp_output(null, 'この型のエントリーは更新できません。');
     }
     if ($entry['public'] !== 'none') {
-        return service_mcp_output(null, '非公開のエントリーだけ更新できます。');
+        return service_mcp_output(null, '非公開のエントリーだけ更新できます。公開中のエントリーは、save_entry_draftで下書きに保存してください。');
     }
     if ($entry['modified'] !== $modified) {
         return service_mcp_output(null, '取得した後にエントリーが更新されています。get_entryで取得し直してください。');
@@ -2503,4 +2632,137 @@ function service_mcp_tool_update_draft($arguments, $auth)
     db_commit();
 
     return service_mcp_draft_output($id);
+}
+
+/**
+ * ツール: 公開中のエントリーの下書きの保存
+ *
+ * 本体の下書き（drafts）に保存する。公開中の内容は変えず、反映と破棄は人が管理画面で行う
+ *
+ * @param array $arguments
+ * @param array $auth
+ *
+ * @return array
+ */
+function service_mcp_tool_save_entry_draft($arguments, $auth)
+{
+    $id             = service_mcp_argument_integer($arguments, 'id', null, 1);
+    $modified       = service_mcp_argument_string($arguments, 'modified');
+    $draft_modified = service_mcp_argument_string($arguments, 'draft_modified');
+
+    if ($id === null || $id === false) {
+        return service_mcp_output(null, 'idを1以上の整数で指定してください。');
+    }
+    if ($modified === null || $modified === false) {
+        return service_mcp_output(null, 'modifiedを指定してください（get_entryで取得した値）。');
+    }
+    if ($draft_modified === false) {
+        return service_mcp_output(null, 'draft_modifiedは文字列で指定してください（get_entryで取得したdraft.modified）。');
+    }
+
+    // 下書きにできない項目（公開範囲にかかわる項目と、画像・ファイル）
+    foreach (['attributes', 'public_begin', 'public_end', 'thumbnail', 'pictures'] as $key) {
+        if (array_key_exists($key, $arguments)) {
+            return service_mcp_output(null, $key . 'は下書きにできません。公開範囲・公開期間・属性・画像は、人が管理画面で変えます。');
+        }
+    }
+
+    $entries = model('select_entries', [
+        'where' => [
+            'entries.id = :id',
+            [
+                'id' => $id,
+            ],
+        ],
+    ], [
+        'associate' => true,
+    ]);
+    if (empty($entries)) {
+        return service_mcp_output(null, 'エントリーが見つかりません。');
+    }
+    $entry = $entries[0];
+
+    $draft_types = service_mcp_draft_types();
+    if (!isset($draft_types[$entry['type_code']])) {
+        return service_mcp_output(null, 'この型のエントリーは下書きにできません。');
+    }
+    if ($entry['public'] === 'none') {
+        return service_mcp_output(null, '非公開のエントリーは、update_draftで直接更新してください。');
+    }
+    if ($entry['modified'] !== $modified) {
+        return service_mcp_output(null, '取得した後にエントリーが更新されています。get_entryで取得し直してください。');
+    }
+
+    // 下書き（あれば、取得した後に書き換えられていないかを確かめ、その内容を元にする）
+    $draft = service_draft_select($entry['id']);
+    if ($draft === null) {
+        if ($draft_modified !== null) {
+            return service_mcp_output(null, '下書きがありません（反映か破棄された可能性があります）。get_entryで取得し直してください。');
+        }
+        $base_entry = $entry;
+        $base       = $entry['modified'];
+    } else {
+        if ($draft_modified === null) {
+            return service_mcp_output(null, 'このエントリーには下書きがあります。get_entryで取得したdraft.modifiedをdraft_modifiedに指定してください（指定しなかった項目は、下書きの値を引き継ぎます）。');
+        }
+        if ($draft['modified'] !== $draft_modified) {
+            return service_mcp_output(null, '取得した後に下書きが更新されています。get_entryで取得し直してください。');
+        }
+        $base_entry = service_draft_merge($entry, $draft['data']);
+        $base       = $draft['base'];
+    }
+
+    // 画像・ファイルのフィールドは下書きにできない
+    $type = service_mcp_select_type($entry['type_code']);
+    if (array_key_exists('fields', $arguments) && is_array($arguments['fields'])) {
+        $fields = array_column(model('select_fields', [
+            'where' => [
+                'type_id = :type_id',
+                [
+                    'type_id' => $type['id'],
+                ],
+            ],
+        ]), null, 'id');
+        foreach (array_keys($arguments['fields']) as $field_id) {
+            if (isset($fields[$field_id]) && service_mcp_field_upload($fields[$field_id])) {
+                return service_mcp_output(null, 'フィールド「' . $fields[$field_id]['name'] . '」（画像・ファイル）は下書きにできません。');
+            }
+        }
+    }
+
+    // 入力データを作成して検証（反映するときに入力エラーで止まらないよう、管理画面の登録と同じ検証を通す）
+    list($data, $error) = service_mcp_draft_entry($type, $arguments, $base_entry);
+    if ($error !== null) {
+        return service_mcp_output(null, $error);
+    }
+
+    // タグは、指定しなければ元にした内容のまま
+    if (!isset($data['tag_sets'])) {
+        $data['tag_sets'] = service_entry_set_ids($base_entry['tag_sets'], 'tag_id');
+    }
+
+    // トランザクションを開始
+    db_transaction();
+
+    // 下書きを保存
+    service_draft_save($data, $base);
+
+    // トランザクションを終了
+    db_commit();
+
+    $draft = service_draft_select($entry['id']);
+
+    return service_mcp_output([
+        'entry' => [
+            'id'       => intval($entry['id']),
+            'type'     => $entry['type_code'],
+            'title'    => $draft['data']['title'],
+            'public'   => $entry['public'],
+            'modified' => $entry['modified'],
+        ],
+        'draft' => [
+            'modified' => $draft['modified'],
+            'changed'  => $draft['changed'],
+        ] + service_mcp_draft_urls($entry),
+    ]);
 }

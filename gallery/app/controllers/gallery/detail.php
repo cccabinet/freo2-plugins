@@ -3,6 +3,7 @@
 import('app/services/entry.php');
 import('app/services/comment.php');
 import('app/services/recaptcha.php');
+import('app/services/draft.php');
 
 // 表示対象を取得
 if (isset($_params[2])) {
@@ -21,6 +22,13 @@ $galleries = service_entry_select_published('gallery', [
         ],
     ],
 ]);
+
+// 下書きのプレビュー（ログイン中の投稿者以上が ?draft を付けて開いたときだけ）
+$previews = service_draft_preview('gallery', $_GET['code']);
+if ($previews !== null) {
+    $galleries = $previews;
+}
+
 if (empty($galleries)) {
     warning('ギャラリーが見つかりません。');
 } else {

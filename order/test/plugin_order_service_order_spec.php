@@ -14,6 +14,7 @@ if (!isset($_GET['_test'])) {
 model('logs.php');
 import('plugins/order/app/models/order_specs.php');
 import('plugins/order/app/models/order_products.php');
+import('plugins/order/app/models/order_record_items.php');
 import('plugins/order/app/services/order_spec.php');
 
 // リクエスト情報を用意
@@ -315,6 +316,69 @@ db_rollback();
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'order_specs;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'order_products;');
 db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'logs;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'order_records;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'order_record_items;');
+
+// トランザクションを開始
+db_transaction();
+
+// 注文がある規格・商品のテスト
+{
+    // データ（商品10に規格2つ、商品20に規格1つ。商品10の1つめの規格にだけ注文がある）
+    $spec_ids = [];
+    foreach ([[10, 'ordered1'], [10, 'ordered2'], [20, 'ordered3']] as $index => $value) {
+        $test_order_spec = $data_order_spec;
+        $test_order_spec['entry_id'] = $value[0];
+        $test_order_spec['code']     = $value[1];
+        $test_order_spec['sort']     = $index + 1;
+
+        model('insert_order_specs', [
+            'values' => $test_order_spec,
+        ]);
+        $spec_ids[] = intval(db_last_insert_id());
+    }
+
+    $test_record_id = test_order_spec_record(false);
+    test_order_spec_record_item($test_record_id, $spec_ids[0], false);
+
+    // 確認
+    $ordered_spec_ids  = service_order_spec_ordered($spec_ids);
+    $ordered_entry_ids = service_order_spec_ordered_entries([10, 20]);
+
+    // 結果
+    test_equals('ordered order_specs', $ordered_spec_ids, [$spec_ids[0]]);
+    test_equals('ordered order_specs entries', $ordered_entry_ids, [10]);
+
+    // 結果（空の配列・不正な値）
+    test_equals('ordered order_specs empty', service_order_spec_ordered([]), []);
+    test_equals('ordered order_specs invalid', service_order_spec_ordered(['a', '']), []);
+    test_equals('ordered order_specs entries empty', service_order_spec_ordered_entries([]), []);
+
+    // データ（削除した注文の明細と、削除済みの明細は数えない）
+    $test_record_id = test_order_spec_record(true);
+    test_order_spec_record_item($test_record_id, $spec_ids[2], false);
+
+    $test_record_id = test_order_spec_record(false);
+    test_order_spec_record_item($test_record_id, $spec_ids[1], true);
+
+    // 確認
+    $ordered_spec_ids  = service_order_spec_ordered($spec_ids);
+    $ordered_entry_ids = service_order_spec_ordered_entries([10, 20]);
+
+    // 結果
+    test_equals('ordered order_specs (deleted)', $ordered_spec_ids, [$spec_ids[0]]);
+    test_equals('ordered order_specs entries (deleted)', $ordered_entry_ids, [10]);
+}
+
+// トランザクションを終了
+db_rollback();
+
+// 既存データ削除
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'order_specs;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'order_products;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'logs;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'order_records;');
+db_query('TRUNCATE TABLE ' . DATABASE_PREFIX . 'order_record_items;');
 
 // コードカバレッジの記録を終了
 if (!isset($_GET['_test'])) {
@@ -322,5 +386,57 @@ if (!isset($_GET['_test'])) {
 
     service_coverage_output($coverages, [
         'plugins/order/app/services/order_spec.php',
+    ]);
+}
+
+/**
+ * テスト用の注文記録を登録
+ *
+ * @param bool $deleted 削除した注文にするか
+ *
+ * @return int
+ */
+function test_order_spec_record($deleted)
+{
+    db_insert([
+        'insert_into' => DATABASE_PREFIX . 'order_records',
+        'values'      => [
+            'created'       => localdate('Y-m-d H:i:s'),
+            'modified'      => localdate('Y-m-d H:i:s'),
+            'deleted'       => $deleted ? localdate('Y-m-d H:i:s') : null,
+            'provide'       => 'delivery',
+            'payment_id'    => 1,
+            'payment_fee'   => 0,
+            'delivery_cost' => 0,
+            'discount'      => 0,
+            'status'        => 'order',
+        ],
+    ]);
+
+    return intval(db_last_insert_id());
+}
+
+/**
+ * テスト用の注文明細を登録
+ *
+ * @param int  $record_id
+ * @param int  $spec_id
+ * @param bool $deleted   削除済みの明細にするか
+ *
+ * @return void
+ */
+function test_order_spec_record_item($record_id, $spec_id, $deleted)
+{
+    db_insert([
+        'insert_into' => DATABASE_PREFIX . 'order_record_items',
+        'values'      => [
+            'created'       => localdate('Y-m-d H:i:s'),
+            'modified'      => localdate('Y-m-d H:i:s'),
+            'deleted'       => $deleted ? localdate('Y-m-d H:i:s') : null,
+            'record_id'     => $record_id,
+            'spec_id'       => $spec_id,
+            'selling_price' => 1500,
+            'quantity'      => 1,
+        ],
     ]);
 }

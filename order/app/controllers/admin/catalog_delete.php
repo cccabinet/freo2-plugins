@@ -1,6 +1,7 @@
 <?php
 
 import('app/services/entry.php');
+import('plugins/order/app/services/order_spec.php');
 
 // ワンタイムトークン
 if (!token('check')) {
@@ -13,11 +14,13 @@ if (empty($_SERVER['HTTP_REFERER']) || !preg_match('/^' . preg_quote($GLOBALS['c
 }
 
 if (!empty($_POST['id'])) {
+    // 注文がある商品は削除できない（販売をやめるときは非公開にする）
+    if (!empty(service_order_spec_ordered_entries([$_POST['id']]))) {
+        error('この商品には注文があるため、削除できません。販売をやめるときは、非公開にしてください。');
+    }
+
     // トランザクションを開始
     db_transaction();
-
-    // TODO: このタイミングで規格と製品を削除するか（service_entry_deleteは共通関数なので）
-    // TODO: そもそも、受注が発生していたら削除できないようにするか（規格や製品の削除も同様）
 
     // エントリーを削除
     $resource = service_entry_delete_typed('catalog', $_POST['id']);
@@ -25,22 +28,42 @@ if (!empty($_POST['id'])) {
         error('データを削除できません。');
     }
 
+    // 規格と製品を削除
+    service_order_spec_delete([
+        'where' => 'order_specs.entry_id = ' . intval($_POST['id']) . ' AND order_specs.deleted IS NULL',
+    ], [
+        'product' => true,
+    ]);
+
     // トランザクションを終了
     db_commit();
 
     // リダイレクト
     redirect('/admin/catalog?ok=delete');
 } elseif (!empty($_POST['list'])) {
+    // 注文がある商品が含まれていれば、どれも削除しない
+    $ordered_entry_ids = service_order_spec_ordered_entries($_POST['list']);
+    if (!empty($ordered_entry_ids)) {
+        error('注文がある商品が含まれているため、削除できません（ID ' . implode('・', $ordered_entry_ids) . '）。販売をやめるときは、非公開にしてください。');
+    }
+
     // トランザクションを開始
     db_transaction();
-
-    // TODO: このタイミングで規格と製品を削除するか（service_entry_deleteは共通関数なので）
-    // TODO: そもそも、受注が発生していたら削除できないようにするか（規格や製品の削除も同様）
 
     // エントリーを削除
     $resource = service_entry_delete_typed('catalog', $_POST['list']);
     if (!$resource) {
         error('データを削除できません。');
+    }
+
+    // 規格と製品を削除
+    $entry_ids = array_values(array_filter(array_map('intval', (array)$_POST['list'])));
+    if (!empty($entry_ids)) {
+        service_order_spec_delete([
+            'where' => 'order_specs.entry_id IN(' . implode(',', $entry_ids) . ') AND order_specs.deleted IS NULL',
+        ], [
+            'product' => true,
+        ]);
     }
 
     // トランザクションを終了

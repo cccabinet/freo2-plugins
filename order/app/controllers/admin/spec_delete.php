@@ -16,7 +16,12 @@ if (!empty($_POST['id'])) {
     // トランザクションを開始
     db_transaction();
 
-    // 規格を削除
+    // 注文がある規格は削除できない（販売をやめるときは無効にする）
+    if (!empty(service_order_spec_ordered([$_POST['id']]))) {
+        error('この規格には注文があるため、削除できません。販売をやめるときは、無効にしてください。');
+    }
+
+    // 規格を削除（製品も一緒に削除する）
     $resource = service_order_spec_delete([
         'where' => [
             'order_specs.id = :id',

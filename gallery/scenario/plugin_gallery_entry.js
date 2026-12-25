@@ -1,10 +1,10 @@
 /*
  * gallery プラグインのシナリオ
  *
- * プラグインを有効化 → 管理画面で作品を登録 → ダッシュボード・公開側の一覧と詳細で確認 → パスワード認証で公開に変えて認証 → 削除 → プラグインを無効に戻す、を1本で通す。
+ * 管理画面で作品を登録 → ダッシュボード・公開側の一覧と詳細で確認 → パスワード認証で公開に変えて認証 → 削除、を1本で通す。
  *
- * 前提: テスト用データベース側で gallery プラグインがインストールされ（型 gallery がある）、無効になっていること。
- *       （このシナリオが有効にして最後に戻す）
+ * 前提: テスト用データベース側で gallery プラグインがインストールされ（型 gallery がある）、有効になっていること。
+ *       （本体の画面を差し替えないので、有効のまま置いておく）
  */
 
 /* テスト用の作品（test オブジェクトはページごとに作り直されるため、値は定数で持つ） */
@@ -19,11 +19,6 @@ var scenarioGallery = {
 /* 認証前に表示される内容（設定 restricted_password_title / restricted_password_text の初期値） */
 var restrictedTitle = '要認証: ';
 var restrictedText  = 'パスワード認証により公開されます。';
-
-/* プラグイン詳細の操作（exec）のフォームを送信する */
-var submitPluginExec = function(exec) {
-    test.click('form:has(input[name="exec"][value="' + exec + '"]) button[type="submit"]', 'プラグイン詳細に ' + exec + ' のフォームがありません。');
-};
 
 /* 一覧から、コードで対象の行を取得する */
 var codeRow = function(code) {
@@ -79,25 +74,11 @@ test.scenario = [
         form.find('input[name="password"]').val('abcd1234');
         test.click('form:eq(0) button[type="submit"]');
     },
-    // ログインできたことを確認して、gallery プラグインの詳細に移動
+    // ログインできたことと、gallery プラグインが有効なこと（メニューがあること）を確認して、ギャラリー管理に移動
     function() {
         test.assertText('body', '管理者さん', 'ログインできていません。');
-        test.assertNotExists('a:contains("ギャラリー管理")', 'gallery プラグインが既に有効です（メニューがあります）。前回のテストが中断した可能性があります。');
 
-        test.visit('/admin/plugin_view?code=gallery');
-    },
-    // インストール済みで無効なことを確認して、有効化する
-    function() {
-        test.assertNoText('dd', '未インストール', 'gallery プラグインがインストールされていません。テスト用データベースにインストールしてください。');
-        test.assertText('dd', '無効', 'gallery プラグインが既に有効です。前回のテストが中断した可能性があります。');
-
-        submitPluginExec('enable');
-    },
-    // 有効化できたことを確認して、ギャラリー管理に移動
-    function() {
-        test.assertText('div.alert-success', 'プラグインを有効化しました。', 'gallery プラグインを有効化できていません。');
-
-        test.click('a:contains("ギャラリー管理")', '有効化しても管理画面のメニューに「ギャラリー管理」が出ていません。');
+        test.click('a:contains("ギャラリー管理")', '管理画面のメニューに「ギャラリー管理」がありません。テスト用データベースで gallery プラグインをインストールして有効にしてください。');
     },
     // 前回のデータが残っていないことを確認して、登録ページに移動
     function() {
@@ -228,20 +209,9 @@ test.scenario = [
 
         test.visit('/gallery/');
     },
-    // 公開側の一覧からも消えていることを確認して、gallery プラグインの詳細に移動
+    // 公開側の一覧からも消えていることを確認して、ログアウト
     function() {
         test.assertNotExists('#plugin-gallery a:contains("' + scenarioGallery.title + '")', '削除した作品が公開側の一覧に残っています。');
-
-        test.visit('/admin/plugin_view?code=gallery');
-    },
-    // プラグインを無効に戻す
-    function() {
-        submitPluginExec('disable');
-    },
-    // 無効にできたことを確認して、ログアウト
-    function() {
-        test.assertText('div.alert-success', 'プラグインを無効化しました。', 'gallery プラグインを無効に戻せていません。');
-        test.assertNotExists('a:contains("ギャラリー管理")', 'プラグインを無効にしても「ギャラリー管理」のメニューが残っています。');
 
         test.visit('/auth/logout');
     },

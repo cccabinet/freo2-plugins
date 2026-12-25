@@ -38,6 +38,7 @@ function plugin_markdown_convert($text)
     plugin_markdown_linkrefs('reset', $linkDefs);
 
     $out = [];
+    $headings = []; // 見出しのレベル（$out の位置 => レベル）。タグは、すべての見出しがそろってから付ける
     $i = 0;
 
     while ($i < $n) {
@@ -67,7 +68,7 @@ function plugin_markdown_convert($text)
             while ($buf && end($buf) === '') {
                 array_pop($buf);
             }
-            $out[] = '<pre><code>' . htmlspecialchars(implode("\n", $buf), ENT_QUOTES, 'UTF-8') . '</code></pre>';
+            $out[] = '<pre' . plugin_markdown_class('pre') . '><code>' . htmlspecialchars(implode("\n", $buf), ENT_QUOTES, 'UTF-8') . '</code></pre>';
             continue;
         }
 
@@ -122,7 +123,8 @@ function plugin_markdown_convert($text)
         // 見出し（# 記法）
         if (preg_match('/^(#{1,6})\s*(.+)$/u', $line, $m)) {
             $level = strlen($m[1]);
-            $out[] = "<h{$level}>" . plugin_markdown_inline(trim($m[2])) . "</h{$level}>";
+            $headings[count($out)] = $level;
+            $out[] = plugin_markdown_inline(trim($m[2]));
             $i++;
             continue;
         }
@@ -141,7 +143,7 @@ function plugin_markdown_convert($text)
                     break;
                 }
             }
-            $out[] = '<blockquote><p>' . plugin_markdown_inline(implode("\n", $buf)) . '</p></blockquote>';
+            $out[] = '<blockquote' . plugin_markdown_class('blockquote') . '><p>' .plugin_markdown_inline(implode("\n", $buf)) . '</p></blockquote>';
             continue;
         }
 
@@ -179,7 +181,8 @@ function plugin_markdown_convert($text)
             if ($buf && preg_match('/^(=+|-+)$/', trim($lines[$i]))) {
                 $underline = trim($lines[$i]);
                 $level = ($underline[0] === '=') ? 1 : 2;
-                $out[] = "<h{$level}>" . plugin_markdown_inline(implode("\n", $buf)) . "</h{$level}>";
+                $headings[count($out)] = $level;
+                $out[] = plugin_markdown_inline(implode("\n", $buf));
                 $i++;
                 continue 2;
             }
@@ -192,6 +195,12 @@ function plugin_markdown_convert($text)
         if ($buf) {
             $out[] = '<p>' . plugin_markdown_inline(implode("\n", $buf)) . '</p>';
         }
+    }
+
+    // 見出し（レベルを設定に合わせてからタグを付ける）
+    foreach (plugin_markdown_heading_levels($headings) as $position => $level) {
+        $tag = 'h' . $level;
+        $out[$position] = '<' . $tag . plugin_markdown_class($tag) . '>' . $out[$position] . '</' . $tag . '>';
     }
 
     // 脚注一覧
@@ -209,6 +218,74 @@ function plugin_markdown_convert($text)
     }
 
     return implode("\n", $out);
+}
+
+/**
+ * マークアップ方式がBootstrapかどうかを判定する。
+ *
+ * @return bool Bootstrapであれば true
+ */
+function plugin_markdown_is_bootstrap()
+{
+    $plugin = $GLOBALS['plugin']['markdown'];
+
+    // 設定が保存されていなければ、初期値を使う
+    return ($plugin['setting']['markup'] ?? $plugin['setting_default']['markup']) === 'bootstrap';
+}
+
+/**
+ * マークアップ方式に応じたclass属性を組み立てる。
+ *
+ * @param string $element 要素名（'table'|'img'|'blockquote'|'pre'|'h1'～'h6'）
+ * @return string ' class="..."' の形式の文字列、クラスを付けない場合は空文字
+ */
+function plugin_markdown_class($element)
+{
+    if (!plugin_markdown_is_bootstrap()) {
+        return '';
+    }
+
+    // 見出しは、記事のタイトル（h2にh3のクラス）より小さく見えるように、見た目だけ1段小さくする
+    $classes = [
+        'table'      => 'table table-bordered',
+        'img'        => 'img-fluid',
+        'blockquote' => 'border-start border-4 ps-3 text-secondary',
+        'pre'        => 'bg-light border rounded p-3',
+        'h1'         => 'h2',
+        'h2'         => 'h3',
+        'h3'         => 'h4',
+        'h4'         => 'h5',
+        'h5'         => 'h6',
+        'h6'         => 'h6',
+    ];
+
+    return isset($classes[$element]) ? ' class="' . $classes[$element] . '"' : '';
+}
+
+/**
+ * 見出しのレベルを、一番大きい見出しが設定の開始レベルになるようにずらす。
+ *
+ * ほかの見出しも同じ段数だけずらし、h6より下になるものはh6にする
+ *
+ * @param int[] $levels 見出しのレベル（1～6）の配列
+ * @return int[] ずらした後のレベルの配列（キーは維持する）
+ */
+function plugin_markdown_heading_levels($levels)
+{
+    $plugin = $GLOBALS['plugin']['markdown'];
+
+    // 設定が保存されていなければ、初期値を使う
+    $start = $plugin['setting']['heading_level'] ?? $plugin['setting_default']['heading_level'];
+
+    if (empty($levels) || !preg_match('/^h([1-6])$/', $start, $m)) {
+        return $levels;
+    }
+
+    $shift = (int) $m[1] - min($levels);
+
+    return array_map(function ($level) use ($shift) {
+        return min($level + $shift, 6);
+    }, $levels);
 }
 
 /**
@@ -432,11 +509,11 @@ function plugin_markdown_table_align($cell)
  * @param string[] $header ヘッダー行のセル配列
  * @param string[] $aligns 列ごとの寄せ方向（'left'|'center'|'right'|''）の配列
  * @param string[][] $rows 本体行（セル配列）の配列
- * @return string <table>...</table> のHTML文字列
+ * @return string <table>...</table> のHTML文字列（Bootstrapのときは、横スクロール用の <div> で囲む）
  */
 function plugin_markdown_table_html($header, $aligns, $rows)
 {
-    $html = '<table class="table table-bordered">';
+    $html = '<table' . plugin_markdown_class('table') . '>';
     $html .= '<thead><tr>';
     foreach ($header as $idx => $cell) {
         $style = (!empty($aligns[$idx])) ? ' style="text-align:' . $aligns[$idx] . '"' : '';
@@ -453,6 +530,9 @@ function plugin_markdown_table_html($header, $aligns, $rows)
         $html .= '</tr>';
     }
     $html .= '</tbody></table>';
+    if (plugin_markdown_is_bootstrap()) {
+        $html = '<div class="table-responsive">' . $html . '</div>';
+    }
     return $html;
 }
 
@@ -528,7 +608,7 @@ function plugin_markdown_code_block_html($spec, $content)
     $code = htmlspecialchars($content, ENT_QUOTES, 'UTF-8');
     $classAttr = $lang !== '' ? ' class="language-' . htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') . '"' : '';
     $caption = $filename !== '' ? '<div class="filename">' . htmlspecialchars($filename, ENT_QUOTES, 'UTF-8') . '</div>' : '';
-    return $caption . '<pre><code' . $classAttr . '>' . $code . '</code></pre>';
+    return $caption . '<pre' . plugin_markdown_class('pre') . '><code' . $classAttr . '>' . $code . '</code></pre>';
 }
 
 /**
@@ -634,7 +714,7 @@ function plugin_markdown_inline($text)
     $text = preg_replace_callback('/!\[([^\]]*)\]\(([^)\s]+)(?:\s+=(\d*x\d*|full))?\)/', function ($m) use (&$replacements) {
         $style = plugin_markdown_image_style($m[3] ?? '');
         $key = "\x00IMG" . count($replacements) . "\x00";
-        $replacements[$key] = '<img src="' . $m[2] . '" alt="' . $m[1] . '"' . $style . '>';
+        $replacements[$key] = '<img src="' . $m[2] . '" alt="' . $m[1] . '"' . plugin_markdown_class('img') . $style . '>';
         return $key;
     }, $text);
 

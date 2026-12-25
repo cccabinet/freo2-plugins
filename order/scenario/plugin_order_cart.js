@@ -166,6 +166,21 @@ test.scenario = [
         form.find('select[name="calculate"]').val('order');
         form.find('input[name="cost"]').val('500');
         form.find('select[name="enabled"]').val('1');
+
+        // 送料（上乗せ）: 注文の届け先（大阪府）以外にだけ入れる（届け先に上乗せが無ければ、送料は変わらない）
+        var kyushu = form.find('.surcharge_region[data-region="kyushu"]');
+
+        test.assert(form.find('input[name="surcharge[01]"]').length === 1, '送料（上乗せ）の入力欄がありません。');
+        test.assert(kyushu.length === 1, '送料（上乗せ）に九州の欄がありません。');
+
+        form.find('input[name="surcharge[01]"]').val('800');
+        kyushu.find('.surcharge_region_value').val('300');
+        kyushu.find('.surcharge_region_fill').trigger('click');
+
+        test.assertValue('form.register input[name="surcharge[40]"]', '300', 'まとめて入力が九州の県に入っていません。');
+        test.assertValue('form.register input[name="surcharge[46]"]', '300', 'まとめて入力が九州の県に入っていません。');
+        test.assertValue('form.register input[name="surcharge[47]"]', '', 'まとめて入力がほかの地方にも入っています。');
+
         test.click('form.register button[type="submit"]');
     },
     // 配送方法一覧: 登録できたことを確認して、在庫管理へ移動する
@@ -399,7 +414,7 @@ test.scenario = [
         form.find('input[name="kana_01"]').val('シナリオ');
         form.find('input[name="kana_02"]').val('タロウ');
         form.find('input[name="zipcode"]').val('5300001');
-        form.find('input[name="prefecture"]').val('大阪府');
+        form.find('select[name="prefecture"]').val('27'); // 大阪府
         form.find('input[name="address_01"]').val('大阪市北区1-2-3');
         form.find('input[name="telephone"]').val('0612345678');
         form.find('textarea[name="message"]').val('シナリオテストの注文です。');
@@ -413,6 +428,13 @@ test.scenario = [
         test.assertText('main', scenarioDeliveryName, '注文確認に配送方法が表示されていません。');
         test.assertText('main', scenarioOrderEmail, '注文確認にメールアドレスが表示されていません。');
         test.assertText('main', '大阪市北区1-2-3', '注文確認に住所が表示されていません。');
+        test.assertText('main', '大阪府', '注文確認に都道府県の名前が表示されていません。');
+
+        // 金額（商品1,000円 × 2 + 送料500円（大阪府に上乗せは無い）+ 手数料0円）
+        test.assertText('main', '商品合計', '注文確認に商品合計が表示されていません。');
+        test.assertText('main dl', '2,000円', '注文確認の商品合計が2,000円 ではありません。');
+        test.assertText('main dl', '500円', '注文確認の送料が500円 ではありません。');
+        test.assertText('main dl', '2,500円', '注文確認の合計金額が2,500円 ではありません。');
 
         test.click('form[action$="/order/preview"] button[type="submit"]');
     },
@@ -605,9 +627,25 @@ test.scenario = [
         test.assertValue('form.register input[name="email"]', scenarioOrderEmail, '編集対象の注文が違います。');
         test.assertExists('form.register select[name="status"] option[value="returning"]', '状況に「返品対応中」の選択肢がありません。');
         test.assertExists('form.register select[name="status"] option[value="cancelling"]', '状況に「キャンセル対応中」の選択肢がありません。');
+        test.assertValue('form.register input[name="delivery_cost"]', '500', '注文時の送料が500円 ではありません。');
 
-        form.find('select[name="status"]').val('completed');
-        test.click('form.register button[type="submit"]');
+        // 送料を計算: 届け先を北海道（上乗せ800円）にすると、注文ごとの500円 + 800円になる
+        form.find('select[name="prefecture"]').val('01');
+        form.find('input[name="delivery_cost"]').val('');
+        test.click('#order_delivery_cost_calculate');
+
+        test.wait(function() {
+            return form.find('input[name="delivery_cost"]').val() !== '';
+        }, function() {
+            test.assertValue('form.register input[name="delivery_cost"]', '1300', '送料を計算した結果が1,300円 ではありません。');
+            test.assertText('#order_delivery_cost_result', '2点', '送料を計算したときの商品の数が表示されていません。');
+
+            // 元の届け先と送料に戻して、状況だけを変える
+            form.find('select[name="prefecture"]').val('27');
+            form.find('input[name="delivery_cost"]').val('500');
+            form.find('select[name="status"]').val('completed');
+            test.click('form.register button[type="submit"]');
+        }, '送料を計算できていません。');
     },
     // 注文一覧: 対応完了にすると既定の一覧から消えることを確認して、すべての状況で絞り込む
     function() {
@@ -628,6 +666,67 @@ test.scenario = [
         }
 
         test.assert(row.find('span.badge').text().trim() === '対応完了', '注文の状況が「対応完了」になっていません。');
+
+        test.visit('/admin/catalog');
+    },
+    // 商品一覧: 注文がある商品を編集する
+    function() {
+        var row = codeRow(scenarioCatalogCode);
+
+        if (!test.assert(row.length === 1, '商品一覧に ' + scenarioCatalogCode + ' がありません。')) {
+            return;
+        }
+
+        test.click(row.find('a:contains("編集")'), '一覧の ' + scenarioCatalogCode + ' の編集リンクが見つかりません。');
+    },
+    // 商品編集: 注文があるので削除できないことを確認して、規格管理へ移動する
+    function() {
+        test.assertValue('form.register input[name="code"]', scenarioCatalogCode, '編集対象の商品が違います。');
+        test.assertText('#catalog_ordered', '注文があるため、削除できません', '注文がある商品なのに、削除できない旨が表示されていません。');
+        test.assertNotExists('form.delete', '注文がある商品なのに、削除のフォームがあります。');
+
+        test.visit('/admin/spec?entry_id=' + $('form.register input[name="id"]').val());
+    },
+    // 規格一覧: 注文がある規格を編集する
+    function() {
+        var row = codeRow(scenarioSpecCode);
+
+        if (!test.assert(row.length === 1, '規格一覧に ' + scenarioSpecCode + ' がありません。')) {
+            return;
+        }
+
+        test.click(row.find('a:contains("編集")'), '一覧の ' + scenarioSpecCode + ' の編集リンクが見つかりません。');
+    },
+    // 規格編集: 注文があるので削除できないことを確認して、削除のフォームを組み立てて送る（サーバーでも止まること）
+    function() {
+        var form = $('form.register');
+
+        test.assertValue('form.register input[name="code"]', scenarioSpecCode, '編集対象の規格が違います。');
+        test.assertText('#spec_ordered', '注文があるため、削除できません', '注文がある規格なのに、削除できない旨が表示されていません。');
+        test.assertNotExists('form.delete', '注文がある規格なのに、削除のフォームがあります。');
+
+        var deleteForm = $('<form method="post" id="scenario_spec_delete"></form>').attr('action', form.attr('action').replace('/admin/spec_form', '/admin/spec_delete'));
+        deleteForm.append($('<input type="hidden" name="_token">').val(form.find('input[name="_token"]').val()));
+        deleteForm.append($('<input type="hidden" name="id">').val(form.find('input[name="id"]').val()));
+        deleteForm.append($('<input type="hidden" name="entry_id">').val(form.find('input[name="entry_id"]').val()));
+        deleteForm.append('<button type="submit">削除</button>');
+        $('body').append(deleteForm);
+
+        test.click('#scenario_spec_delete button[type="submit"]');
+    },
+    // エラー画面: 注文がある規格は削除できないことを確認して、注文管理（すべての状況）へ移動する
+    function() {
+        test.assertText('div.alert-danger', 'この規格には注文があるため、削除できません。', '注文がある規格を削除できてしまいました。');
+
+        test.visit('/admin/order?status=all');
+    },
+    // 注文一覧: 注文を編集する
+    function() {
+        var row = textRow(scenarioOrderName);
+
+        if (!test.assert(row.length === 1, '注文一覧に ' + scenarioOrderName + ' の注文がありません。')) {
+            return;
+        }
 
         test.click(row.find('a:contains("編集")'), '注文一覧の編集リンクが見つかりません。');
     },

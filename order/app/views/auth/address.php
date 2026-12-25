@@ -49,7 +49,7 @@
                         <?php foreach ($_view['order_addresses'] as $order_address) : ?>
                         <tr>
                             <td><?php h($order_address['name_01'] . ' ' . $order_address['name_02']) ?></td>
-                            <td class="d-none d-md-table-cell"><?php h(truncate($order_address['prefecture'] . $order_address['address_01'], 50)) ?></td>
+                            <td class="d-none d-md-table-cell"><?php h(truncate(plugin_order_prefecture($order_address['prefecture']) . $order_address['address_01'], 50)) ?></td>
                             <td><a href="<?php t(MAIN_FILE) ?>/auth/address_form?id=<?php t($order_address['id']) ?>" class="btn btn-primary btn-sm text-nowrap">編集</a></td>
                         </tr>
                         <?php endforeach ?>

@@ -29,7 +29,7 @@ $data_order_address = [
     'name_01'    => 'テスト',
     'name_02'    => '太郎',
     'zipcode'    => '100-0001',
-    'prefecture' => '東京都',
+    'prefecture' => '13',
     'address_01' => '千代田区千代田1-1',
     'telephone'  => '0312345678',
 ];

@@ -76,6 +76,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// 送料（上乗せ）を都道府県ごとの配列にする（入力欄の初期値）
+$_view['surcharges'] = json_decode((string)($_view['order_delivery']['surcharge'] ?? ''), true);
+if (!is_array($_view['surcharges'])) {
+    $_view['surcharges'] = [];
+}
+
 // タイトル
 if (empty($_GET['id'])) {
     $_view['title'] = '配送方法登録';

@@ -32,7 +32,7 @@ $customer_name = trim(($_SESSION['post']['order_record']['name_01'] ?? '') . ' '
 
 【お届け先】
 〒<?php e($_SESSION['post']['order_record']['zipcode']) ?><?php e("\n") ?>
-<?php e($_SESSION['post']['order_record']['prefecture']) ?><?php e($_SESSION['post']['order_record']['address_01']) ?><?php e("\n") ?>
+<?php e(plugin_order_prefecture($_SESSION['post']['order_record']['prefecture'])) ?><?php e($_SESSION['post']['order_record']['address_01']) ?><?php e("\n") ?>
 <?php e($_SESSION['post']['order_record']['address_02']) ?><?php e("\n") ?>
 <?php e($customer_name) ?> 様<?php e("\n") ?>
 電話番号：<?php e($_SESSION['post']['order_record']['telephone']) ?><?php e("\n") ?>

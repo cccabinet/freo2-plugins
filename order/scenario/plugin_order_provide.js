@@ -3,7 +3,7 @@
  *
  * 在庫管理・対面販売を有効化 → 3つの提供方法の規格を持つ商品を作る
  * → 公開側: 対面販売の規格が出ないこと、在庫切れの規格を選べないこと、ダウンロード商品を注文できること（宛先を聞かない）
- * → 管理画面: ダウンロード案内が表示されること、対面販売の注文を登録できること（在庫が減る）
+ * → 管理画面: ダウンロード案内が表示され、送信するとメールが届き状況が「ダウンロード提供済み」になること、対面販売の注文を登録できること（在庫が減る）
  * → 商品詳細のパスワード認証 → 後始末 → 設定を戻す、を1本で通す。
  *
  * 前提: テスト用データベース側で order プラグインがインストールされ、有効になっていること。
@@ -537,15 +537,36 @@ test.scenario = [
 
         test.click(row.find('a:contains("編集")'), '注文一覧の編集リンクが見つかりません。');
     },
-    // 注文編集: 在庫に登録したダウンロード案内が表示されることを確認して、注文管理へ戻る
+    // 注文編集: 在庫に登録したダウンロード案内が表示されることを確認して、ダウンロード案内を送信する
     function() {
         var card = $('div.card-header:contains("ダウンロード案内")').closest('div.card');
 
         test.assert(card.length === 1, 'ダウンロードの注文なのに「ダウンロード案内」が表示されていません。');
         test.assertText(card.find('pre'), scenarioDownloadUrl, 'ダウンロード案内に在庫の内容が表示されていません。');
         test.assertText(card.find('pre'), scenarioStocks.download.name, 'ダウンロード案内に在庫名が表示されていません。');
+        test.assert(card.find('form.download').data('confirm').indexOf(scenarioEmail) !== -1, '送信の確認に送り先のメールアドレスがありません。');
+        test.assertValue('form.register select[name="status"]', 'order', '送信する前の状況が「新規受付」ではありません。');
 
-        test.click('a:contains("注文管理")');
+        // 確認のダイアログを外して送信する
+        card.find('form.download').off('submit');
+        test.click(card.find('form.download button[type="submit"]'), '「ダウンロード案内を送信」のボタンが見つかりません。');
+    },
+    // 注文編集: 送信できて、状況が「ダウンロード提供済み」になったことを確認して、記録されたメールを開く
+    function() {
+        test.assertText('main', 'ダウンロード案内を送信しました。', 'ダウンロード案内を送信できていません。');
+        test.assertValue('form.register select[name="status"]', 'provided', '送信したのに状況が「ダウンロード提供済み」になっていません。');
+        test.assertText('main', '送信済みの場合は、同じ内容をもう一度送ります。', '送信した後に、送り直しの案内が表示されていません。');
+
+        test.visit('/tool/test/mail?date=' + test.date + '&filename=' + encodeURIComponent(test.time + '_' + scenarioEmail));
+    },
+    // ダウンロード案内のメール: 件名と案内の内容を確認して、注文管理へ戻る
+    function() {
+        test.assertText('body', 'to: ' + scenarioEmail, 'ダウンロード案内のメールが記録されていません。');
+        test.assertText('body', 'subject: ダウンロードのご案内', 'ダウンロード案内のメールの件名が違います。');
+        test.assertText('body', scenarioDownloadUrl, 'ダウンロード案内のメールに案内の内容がありません。');
+        test.assertText('body', scenarioStocks.download.name, 'ダウンロード案内のメールに在庫名がありません。');
+
+        test.visit('/admin/order');
     },
     // 注文一覧: 対面販売の注文登録へ移動する
     function() {

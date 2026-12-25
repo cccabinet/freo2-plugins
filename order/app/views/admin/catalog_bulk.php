@@ -24,6 +24,12 @@
                     一括削除対象が選択されていません。
                 </div>
                 <p><a href="<?php t(MAIN_FILE) ?>/admin/catalog" class="btn btn-secondary px-4">戻る</a></p>
+            <?php elseif (!empty($_view['ordered_entry_ids'])) : ?>
+                <div class="alert alert-danger" id="catalog_bulk_ordered">
+                    <svg class="bi flex-shrink-0 me-2" width="24" height="24"><use xlink:href="#symbol-exclamation-triangle-fill"/></svg>
+                    注文がある商品（「注文あり」の行）が含まれているため、削除できません。一覧で選択を外してから、もう一度お試しください。販売をやめるときは、非公開にしてください。
+                </div>
+                <p><a href="<?php t(MAIN_FILE) ?>/admin/catalog" class="btn btn-secondary px-4">戻る</a></p>
             <?php else : ?>
                 <p>以下の商品が削除されます。よろしければ削除ボタンを押してください。</p>
 
@@ -37,6 +43,9 @@
                         <button type="submit" class="btn btn-danger px-4">削除</button>
                     </div>
                 </form>
+            <?php endif ?>
+
+            <?php if (!empty($_view['entries'])) : ?>
 
                 <table class="table table-bordered">
                     <thead>
@@ -65,7 +74,12 @@
                         <?php foreach ($_view['entries'] as $entry) : ?>
                         <tr>
                             <td><?php h(truncate($entry['code'], 50)) ?></td>
-                            <td><?php h(truncate($entry['title'], 50)) ?></td>
+                            <td>
+                                <?php h(truncate($entry['title'], 50)) ?>
+                                <?php if (in_array(intval($entry['id']), $_view['ordered_entry_ids'], true)) : ?>
+                                <span class="badge bg-danger">注文あり</span>
+                                <?php endif ?>
+                            </td>
                             <td><?php h(localdate('Ymd', $entry['datetime']) == localdate('Ymd') ? localdate('H:i:s', $entry['datetime']) : localdate('Y/m/d', $entry['datetime'])) ?></td>
                             <td><?php h($GLOBALS['config']['option']['entry']['approved'][$entry['approved']]) ?></td>
                             <td><?php h($GLOBALS['config']['option']['entry']['public'][$entry['public']]) ?></td>

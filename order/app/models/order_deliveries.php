@@ -162,6 +162,19 @@ function normalize_order_deliveries($queries, $options = [])
         $queries['cost'] = mb_convert_kana($queries['cost'], 'n', MAIN_INTERNAL_ENCODING);
     }
 
+    // 送料（上乗せ）（都道府県のJISコードをキーにした配列で受け取ったら、空欄を除いてJSONにする）
+    if (isset($queries['surcharge']) && is_array($queries['surcharge'])) {
+        $surcharges = [];
+        foreach ($queries['surcharge'] as $prefecture => $surcharge) {
+            $surcharge = trim(mb_convert_kana($surcharge, 'ns', MAIN_INTERNAL_ENCODING));
+            if ($surcharge === '') {
+                continue;
+            }
+            $surcharges[$prefecture] = validator_numeric($surcharge) ? intval($surcharge) : $surcharge;
+        }
+        $queries['surcharge'] = empty($surcharges) ? '' : json_encode($surcharges, JSON_UNESCAPED_UNICODE);
+    }
+
     // 値引きする注文金額の閾値
     if (isset($queries['threshold'])) {
         $queries['threshold'] = mb_convert_kana($queries['threshold'], 'n', MAIN_INTERNAL_ENCODING);
@@ -222,11 +235,29 @@ function validate_order_deliveries($queries, $options = [])
         }
     }
 
-    // 送料（上乗せ）
+    // 送料（上乗せ）（都道府県のJISコードをキー、金額を値にしたJSON）
     if (isset($queries['surcharge'])) {
         if (!validator_required($queries['surcharge'])) {
-        } elseif (!validator_max_length($queries['surcharge'], 5000)) {
-            $messages['surcharge'] = '送料（上乗せ）は5000文字以内で入力してください。';
+        } else {
+            $surcharges = json_decode($queries['surcharge'], true);
+            if (!is_array($surcharges)) {
+                $messages['surcharge'] = '送料（上乗せ）の書式が不正です。';
+            } else {
+                $prefectures = $GLOBALS['plugin']['order']['option']['order_record']['prefecture'];
+                foreach ($surcharges as $prefecture => $surcharge) {
+                    // キーは '01' や 13 になる（PHPの配列では '10' 以上が整数になる）。'1' のような書き方は通さない
+                    if (!isset($prefectures[$prefecture])) {
+                        $messages['surcharge'] = '送料（上乗せ）の都道府県の値が不正です。';
+                    } elseif (!(is_int($surcharge) || is_string($surcharge)) || !validator_numeric((string)$surcharge)) {
+                        $messages['surcharge'] = '送料（上乗せ）は半角数字で入力してください（' . $prefectures[$prefecture] . '）。';
+                    } elseif (!validator_max_length((string)$surcharge, 10)) {
+                        $messages['surcharge'] = '送料（上乗せ）は10桁以内で入力してください（' . $prefectures[$prefecture] . '）。';
+                    }
+                    if (isset($messages['surcharge'])) {
+                        break;
+                    }
+                }
+            }
         }
     }
 

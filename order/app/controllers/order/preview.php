@@ -1,5 +1,7 @@
 <?php
 
+import('plugins/order/app/services/order_record.php');
+
 // 投稿データを確認
 if (empty($_SESSION['item']) || empty($_SESSION['post']['order_record'])) {
     // リダイレクト
@@ -15,6 +17,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // フォワード
     forward('plugins/order/app/controllers/order/post.php');
 } else {
+    /*
+    // カートのセッションを確認
+    if (!empty($_SESSION['cart'])) {
+        $_SESSION['item'] = $_SESSION['cart'];
+    }
+    */
+
     // 入力データを復元
     $_view['order_record'] = $_SESSION['post']['order_record'];
 }
@@ -69,6 +78,15 @@ if (!empty($_SESSION['item'])) {
     foreach ($entries as $entry) {
         $_view['entry_sets'][$entry['id']] = $entry;
     }
+
+    // 商品合計金額・送料・合計金額を計算（登録のときと同じ計算）
+    $_view['amount'] = service_order_record_amount(
+        $_SESSION['item'],
+        $_view['order_spec_sets'],
+        $_view['order_record']['provide'] === 'delivery' ? $_view['order_delivery'] : null,
+        $_view['order_payment'],
+        $_view['order_record']['prefecture']
+    );
 }
 
 // タイトル

@@ -57,9 +57,32 @@
                                 <label class="fw-bold">送料 <span class="badge bg-danger">必須</span></label>
                                 <input type="text" name="cost" size="30" value="<?php t($_view['order_delivery']['cost']) ?>" class="form-control" style="width: 200px;">
                             </div>
-                            <div class="form-group mb-2">
-                                <label class="fw-bold">送料（上乗せ） <span class="badge text-light bg-secondary" data-toggle="tooltip" title="都道府県ごとの上乗せ送料をJSON形式で入力。">？</span></label>
-                                <textarea name="surcharge" rows="5" cols="50" class="form-control"><?php t($_view['order_delivery']['surcharge']) ?></textarea>
+                            <div class="form-group mb-2" id="validate_surcharge">
+                                <label class="fw-bold">送料（上乗せ） <span class="badge text-light bg-secondary" data-toggle="tooltip" title="配送先によって上乗せする金額。">？</span></label>
+                                <div class="border rounded px-2 py-1">
+                                    <?php foreach ($GLOBALS['plugin']['order']['region'] as $region_code => $region) : ?>
+                                    <div class="surcharge_region my-2" data-region="<?php t($region_code) ?>">
+                                        <div class="d-flex align-items-center flex-wrap gap-1 mb-1">
+                                            <span class="fw-bold me-2"><?php h($region['name']) ?></span>
+                                            <?php if (count($region['prefecture']) > 1) : ?>
+                                            <input type="text" size="10" value="" class="form-control form-control-sm surcharge_region_value" style="width: 100px;" aria-label="<?php t($region['name']) ?>にまとめて入力する金額">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary surcharge_region_fill">この地方にまとめて入力</button>
+                                            <?php endif ?>
+                                        </div>
+                                        <div class="row g-1">
+                                            <?php foreach ($region['prefecture'] as $prefecture) : ?>
+                                            <div class="col-6 col-md-4 col-xl-3 col-xxl-2">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text" style="width: 5.5em;"><?php h($GLOBALS['plugin']['order']['option']['order_record']['prefecture'][$prefecture]) ?></span>
+                                                    <input type="text" name="surcharge[<?php t($prefecture) ?>]" value="<?php t($_view['surcharges'][$prefecture] ?? '') ?>" class="form-control surcharge_value">
+                                                    <span class="input-group-text">円</span>
+                                                </div>
+                                            </div>
+                                            <?php endforeach ?>
+                                        </div>
+                                    </div>
+                                    <?php endforeach ?>
+                                </div>
                             </div>
                             <div class="form-group mb-2">
                                 <label class="fw-bold">値引きする注文金額の閾値 <span class="badge text-light bg-secondary" data-toggle="tooltip" title="注文金額がこの値以上の場合に送料を値引き。">？</span></label>
@@ -109,4 +132,9 @@
         <?php e($_view['widget_sets']['admin_page']) ?>
     </main>
 
+<?php
+
+$_view['script'] = ($_view['script'] ?? '') . '<script src="' . t($GLOBALS['config']['http_path'], true) . t(loader_file('plugins/order/js/admin.js'), true) . '"></script>' . "\n";
+
+?>
 <?php import('app/views/admin/footer.php') ?>
