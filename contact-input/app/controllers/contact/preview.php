@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     unset($_SESSION['post']['contact']['tel']);
 
     // フォワード
-    forward('plugins/contact/app/controllers/contact/post.php');
+    forward('plugins/contact-input/app/controllers/contact/post.php');
 } else {
     $_view['contact'] = $_SESSION['post']['contact'];
 }

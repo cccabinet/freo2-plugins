@@ -1,9 +1,9 @@
 /*
- * contact プラグインのシナリオ
+ * contact-input プラグインのシナリオ
  *
  * プラグインを有効化 → 公開側のお問い合わせ（会社名・電話番号が足されたフォーム）→ 自動返信メール → 管理画面で確認・削除 → プラグインを無効に戻す、を1本で通す。
  *
- * 前提: テスト用データベース側で contact プラグインがインストールされ、無効になっていること。
+ * 前提: テスト用データベース側で contact-input プラグインがインストールされ、無効になっていること。
  *       （有効のままだと本体の contact.js が電話番号の必須エラーで通らないため、このシナリオが有効にして最後に戻す）
  */
 
@@ -84,21 +84,21 @@ test.scenario = [
     function() {
         login();
     },
-    // ログインできたことを確認して、contact プラグインの詳細に移動
+    // ログインできたことを確認して、contact-input プラグインの詳細に移動
     function() {
         test.assertText('body', '管理者さん', 'ログインできていません。');
-        test.visit('/admin/plugin_view?code=contact');
+        test.visit('/admin/plugin_view?code=contact-input');
     },
     // インストール済みで無効なことを確認して、有効化する
     function() {
-        test.assertNoText('dd', '未インストール', 'contact プラグインがインストールされていません。テスト用データベースにインストールしてください。');
-        test.assertText('dd', '無効', 'contact プラグインが既に有効です。前回のテストが中断した可能性があります。');
+        test.assertNoText('dd', '未インストール', 'contact-input プラグインがインストールされていません。テスト用データベースにインストールしてください。');
+        test.assertText('dd', '無効', 'contact-input プラグインが既に有効です。前回のテストが中断した可能性があります。');
 
         submitPluginExec('enable');
     },
     // 有効化できたことを確認して、ログアウト
     function() {
-        test.assertText('div.alert-success', 'プラグインを有効化しました。', 'contact プラグインを有効化できていません。');
+        test.assertText('div.alert-success', 'プラグインを有効化しました。', 'contact-input プラグインを有効化できていません。');
 
         test.visit('/auth/logout');
     },
@@ -227,12 +227,12 @@ test.scenario = [
         form.off('submit');
         test.click('form.delete button[type="submit"]');
     },
-    // 削除できたことを確認して、contact プラグインの詳細に移動
+    // 削除できたことを確認して、contact-input プラグインの詳細に移動
     function() {
         test.assertText('div.alert-success', 'お問い合わせを削除しました。', 'お問い合わせを削除できていません。');
         test.assert(contactRow(scenarioContact.subject).length === 0, '削除したお問い合わせが一覧に残っています。');
 
-        test.visit('/admin/plugin_view?code=contact');
+        test.visit('/admin/plugin_view?code=contact-input');
     },
     // プラグインを無効に戻す
     function() {
@@ -240,7 +240,7 @@ test.scenario = [
     },
     // 無効にできたことを確認して、お問い合わせページに移動
     function() {
-        test.assertText('div.alert-success', 'プラグインを無効化しました。', 'contact プラグインを無効に戻せていません。');
+        test.assertText('div.alert-success', 'プラグインを無効化しました。', 'contact-input プラグインを無効に戻せていません。');
 
         test.visit('/contact/');
     },
