@@ -1,0 +1,48 @@
+/* 画像の表示（画面いっぱいの画像でも背景を押して閉じられるよう、周りに余白を残す） */
+.media-gallery-viewer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    padding: 2rem;
+    background-color: rgba(0, 0, 0, 0.85);
+    outline: none;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, visibility 0s 0.25s;
+}
+.media-gallery-viewer.open {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.25s;
+}
+
+/* 原寸で表示し、画面より大きければ収める */
+.media-gallery-viewer img {
+    flex: none;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    opacity: 0;
+    transition: opacity 0.25s;
+}
+.media-gallery-viewer img.loaded {
+    opacity: 1;
+}
+
+/* 動きを減らす設定にしている人には、フェードなしで表示する */
+@media (prefers-reduced-motion: reduce) {
+    .media-gallery-viewer,
+    .media-gallery-viewer.open,
+    .media-gallery-viewer img {
+        transition: none;
+    }
+}
