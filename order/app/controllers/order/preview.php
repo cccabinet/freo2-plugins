@@ -17,13 +17,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // フォワード
     forward('plugins/order/app/controllers/order/post.php');
 } else {
-    /*
-    // カートのセッションを確認
-    if (!empty($_SESSION['cart'])) {
-        $_SESSION['item'] = $_SESSION['cart'];
-    }
-    */
-
     // 入力データを復元
     $_view['order_record'] = $_SESSION['post']['order_record'];
 }
