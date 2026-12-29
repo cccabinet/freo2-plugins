@@ -41,7 +41,7 @@ if ($text_home_index && preg_match_all('/\<\w+\:\w+\=\w+\>/', $text_home_index, 
             }
 
             // 記事をビューに割り当てて結果を取得する
-            $contents = view('../../plugins/home/app/views/home/' . $type . '.php', true);
+            $contents = view('../../plugins/home-embed/app/views/home/' . $type . '.php', true);
 
             // 指定箇所に結果を挿入する
             $text_home_index = str_replace($mark, $contents, $text_home_index);

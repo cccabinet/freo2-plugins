@@ -1,10 +1,10 @@
 /*
- * home プラグインのシナリオ
+ * home-embed プラグインのシナリオ
  *
  * プラグインを有効化 → 設定「トップページ」に埋め込みの指定を書く → エントリー・ページを登録 → トップページに埋め込まれることを確認
  * → プラグインを無効に戻す → 設定を元に戻す → 後始末、を1本で通す。
  *
- * 前提: テスト用データベース側で home プラグインがインストールされ、無効になっていること。
+ * 前提: テスト用データベース側で home-embed プラグインがインストールされ、無効になっていること。
  *       設定「トップページ」（text_home_index）が空であること（このシナリオが書き換えて最後に戻す）。
  */
 
@@ -110,21 +110,21 @@ test.scenario = [
         form.find('input[name="password"]').val('abcd1234');
         test.click('form:eq(0) button[type="submit"]');
     },
-    // ログインできたことを確認して、home プラグインの詳細に移動
+    // ログインできたことを確認して、home-embed プラグインの詳細に移動
     function() {
         test.assertText('body', '管理者さん', 'ログインできていません。');
-        test.visit('/admin/plugin_view?code=home');
+        test.visit('/admin/plugin_view?code=home-embed');
     },
     // インストール済みで無効なことを確認して、有効化する
     function() {
-        test.assertNoText('dd', '未インストール', 'home プラグインがインストールされていません。テスト用データベースにインストールしてください。');
-        test.assertText('dd', '無効', 'home プラグインが既に有効です。前回のテストが中断した可能性があります。');
+        test.assertNoText('dd', '未インストール', 'home-embed プラグインがインストールされていません。テスト用データベースにインストールしてください。');
+        test.assertText('dd', '無効', 'home-embed プラグインが既に有効です。前回のテストが中断した可能性があります。');
 
         submitPluginExec('enable');
     },
     // 有効化できたことを確認して、文言の設定に移動
     function() {
-        test.assertText('div.alert-success', 'プラグインを有効化しました。', 'home プラグインを有効化できていません。');
+        test.assertText('div.alert-success', 'プラグインを有効化しました。', 'home-embed プラグインを有効化できていません。');
 
         test.visit('/admin/setting?target=text');
     },
@@ -215,7 +215,7 @@ test.scenario = [
         test.assertNoText(home, scenarioHidden.title, '非公開のエントリーのタイトルがトップページに出ています。');
         test.assert(home.html().indexOf('code=') === -1, '埋め込みの指定が置き換わらずに残っています。');
 
-        test.visit('/admin/plugin_view?code=home');
+        test.visit('/admin/plugin_view?code=home-embed');
     },
     // プラグインを無効に戻す
     function() {
@@ -223,7 +223,7 @@ test.scenario = [
     },
     // 無効にできたことを確認して、トップページに移動
     function() {
-        test.assertText('div.alert-success', 'プラグインを無効化しました。', 'home プラグインを無効に戻せていません。');
+        test.assertText('div.alert-success', 'プラグインを無効化しました。', 'home-embed プラグインを無効に戻せていません。');
 
         test.visit('/');
     },
