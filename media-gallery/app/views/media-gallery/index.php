@@ -34,7 +34,7 @@ $_view['link'] = ($_view['link'] ?? '') . '<link rel="stylesheet" href="' . t($G
         <?php if ($image_set['name'] !== null) : ?><h3 class="h4 mb-4"><?php h($image_set['name']) ?></h3><?php endif ?>
         <div class="row">
             <?php foreach ($image_set['images'] as $image) : ?>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-3 col-lg-2">
                 <div class="card mb-4 shadow-sm">
                     <a href="<?php t($image['url']) ?>" target="_blank" class="media-gallery-image"><img class="card-img-top" src="<?php t($image['thumbnail']) ?>" alt="<?php t($image['name']) ?>" loading="lazy"></a>
                 </div>
