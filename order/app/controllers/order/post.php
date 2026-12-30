@@ -14,12 +14,6 @@ if (empty($_SESSION['item']) || empty($_SESSION['post'])) {
     redirect('/');
 }
 
-/*
-print('<pre>');
-print_r($_SESSION['item']);
-exit;
-*/
-
 // 支払方法を取得
 $order_payments = model('select_order_payments', [
     'where' => [
