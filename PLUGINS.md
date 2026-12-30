@@ -4,12 +4,12 @@
 
 - freo2本体: https://github.com/refirio/freo2
 - プラグイン: https://github.com/refirio/freo2-plugins
-- 公式サイト: https://freo.jp/freo2/
+- 公式サイト: https://freo.jp/
 - ライセンス: MIT
 
-> **開発中のバージョンです。** freo2は現在アルファ版で、プラグインの機能や画面は今後変わることがあります。
+> **ベータ版です。** プラグインの機能や画面は、正式版までに変わることがあります。
 
-最小の実装例である `sample` プラグインは、freo2本体に同梱されています。プラグインの作り方は、公式サイトの [プラグイン](https://freo.jp/freo2/plugin/) と、本体の開発ガイド([DEVELOPMENT.md](https://github.com/refirio/freo2/blob/main/DEVELOPMENT.md))を参照してください。
+最小の実装例である `sample` プラグインは、freo2本体に同梱されています。プラグインの作り方は、公式サイトの [プラグイン](https://freo.jp/plugin/) と、本体の開発ガイド([DEVELOPMENT.md](https://github.com/refirio/freo2/blob/main/DEVELOPMENT.md))を参照してください。
 
 **導入のしかた(配置・インストール・有効化)は [README.md](README.md) を参照してください。**
 

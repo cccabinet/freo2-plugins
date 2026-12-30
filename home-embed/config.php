@@ -21,10 +21,10 @@ $GLOBALS['plugin']['home-embed']['detail'] = <<< EOM
 EOM;
 
 /* プラグインバージョン */
-$GLOBALS['plugin']['home-embed']['version'] = '0.0.0';
+$GLOBALS['plugin']['home-embed']['version'] = '0.0.1';
 
 /* プラグイン更新日 */
-$GLOBALS['plugin']['home-embed']['updated'] = '2026-02-08';
+$GLOBALS['plugin']['home-embed']['updated'] = '2026-12-30';
 
 /* プラグイン製作者 */
 $GLOBALS['plugin']['home-embed']['author'] = 'refirio';

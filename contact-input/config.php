@@ -21,10 +21,10 @@ $GLOBALS['plugin']['contact-input']['detail'] = <<< EOM
 EOM;
 
 /* プラグインバージョン */
-$GLOBALS['plugin']['contact-input']['version'] = '0.0.0';
+$GLOBALS['plugin']['contact-input']['version'] = '0.0.1';
 
 /* プラグイン更新日 */
-$GLOBALS['plugin']['contact-input']['updated'] = '2026-02-08';
+$GLOBALS['plugin']['contact-input']['updated'] = '2026-12-30';
 
 /* プラグイン製作者 */
 $GLOBALS['plugin']['contact-input']['author'] = 'refirio';

@@ -22,10 +22,10 @@ $GLOBALS['plugin']['media-gallery']['detail'] = <<< EOM
 EOM;
 
 /* プラグインバージョン */
-$GLOBALS['plugin']['media-gallery']['version'] = '0.0.0';
+$GLOBALS['plugin']['media-gallery']['version'] = '0.0.1';
 
 /* プラグイン更新日 */
-$GLOBALS['plugin']['media-gallery']['updated'] = '2026-12-28';
+$GLOBALS['plugin']['media-gallery']['updated'] = '2026-12-30';
 
 /* プラグイン製作者 */
 $GLOBALS['plugin']['media-gallery']['author'] = 'refirio';

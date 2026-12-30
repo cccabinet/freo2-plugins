@@ -21,10 +21,10 @@ $GLOBALS['plugin']['rewrite']['detail'] = <<< EOM
 EOM;
 
 /* プラグインバージョン */
-$GLOBALS['plugin']['rewrite']['version'] = '0.0.0';
+$GLOBALS['plugin']['rewrite']['version'] = '0.0.1';
 
 /* プラグイン更新日 */
-$GLOBALS['plugin']['rewrite']['updated'] = '2026-05-21';
+$GLOBALS['plugin']['rewrite']['updated'] = '2026-12-30';
 
 /* プラグイン製作者 */
 $GLOBALS['plugin']['rewrite']['author'] = 'refirio';
