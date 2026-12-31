@@ -21,10 +21,10 @@ $GLOBALS['plugin']['gallery']['detail'] = <<< EOM
 EOM;
 
 /* プラグインバージョン */
-$GLOBALS['plugin']['gallery']['version'] = '0.0.0';
+$GLOBALS['plugin']['gallery']['version'] = '0.0.1';
 
 /* プラグイン更新日 */
-$GLOBALS['plugin']['gallery']['updated'] = '2026-02-08';
+$GLOBALS['plugin']['gallery']['updated'] = '2026-12-30';
 
 /* プラグイン製作者 */
 $GLOBALS['plugin']['gallery']['author'] = 'refirio';

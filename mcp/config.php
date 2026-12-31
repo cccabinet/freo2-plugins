@@ -25,10 +25,10 @@ MCP（Model Context Protocol）に対応したAIのクライアントから、�
 EOM;
 
 /* プラグインバージョン */
-$GLOBALS['plugin']['mcp']['version'] = '0.0.0';
+$GLOBALS['plugin']['mcp']['version'] = '0.0.1';
 
 /* プラグイン更新日 */
-$GLOBALS['plugin']['mcp']['updated'] = '2026-11-10';
+$GLOBALS['plugin']['mcp']['updated'] = '2026-12-30';
 
 /* プラグイン製作者 */
 $GLOBALS['plugin']['mcp']['author'] = 'refirio';
